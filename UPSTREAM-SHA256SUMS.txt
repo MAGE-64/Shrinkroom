@@ -1,0 +1,9 @@
+3b48dac8fb59f62eaa67ac83c1eb12bda1b7a08406dd286e252c11a66be27f81  source-archives/Python-3.14.7.tar.xz
+57822c1a74dcb83d76ff1f671e1b4fae2e7614e8194a5adb9f20661e0e9421dd  source-archives/gpac-v26.07.0.tar.gz
+0fb7c36326b7af455787d824efe30dfda190c433cc65888a625fcbdc4a1a4c68  source-archives/osv2mkv-v0.2.0.tar.gz
+70c5239ad2d62925d2947e46921d0ddd3d35be3d2f0a2d50db33da507dbcb419  source-archives/python-3.14.7-macos11.pkg
+c7b45011e052458ae79015d5eea3046c37d099023d4b253dde26ee1c29ea2f36  source-archives/pyyaml-6.0.3.tar.gz
+48c05269ed36fb5f0a8438065156891fe59fcb868d90cfed9b7209540d54b2ce  source-archives/rust-std-1.98.0-aarch64-apple-darwin.tar.xz
+46621ea5e25f506ec35d80256bb7584a97a2f2bca9f3f04a6e54dcc22d6052dd  source-archives/rust-std-1.98.0-aarch64-apple-darwin.tar.xz.sha256
+287edbc2e285b9c23ef7b085413b90cb8539909eda9c4b49f2a55ec0b52819d4  source-archives/rustc-1.98.0-aarch64-apple-darwin.tar.xz
+9b2732b269a5526e140b11c03c227050fbb374a826dfd5d11f5b9e74c182d637  source-archives/rustc-1.98.0-aarch64-apple-darwin.tar.xz.sha256
