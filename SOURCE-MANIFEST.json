@@ -7,13 +7,13 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 1032,
-      "sha256": "cba0e9f61d6cb203dd8ce8a828da2ebcecaa2c520e8627ed5b976d44f12c99b5"
+      "bytes": 1571,
+      "sha256": "0d404c640b437baf5e1929def5133a951e4e9a90484f33e791a7ac29a9b77d83"
     },
     {
       "path": "INSTALL.md",
-      "bytes": 5805,
-      "sha256": "adf7e42b6c8f636b990ccbd863ebdf6e204d194147c576a127748bb8107a4f45"
+      "bytes": 5938,
+      "sha256": "1bab0c3e1b6bbcc7be1727eafa5acbb6645ba9e1fb013033274910b6cf08e207"
     },
     {
       "path": "LICENSE",
@@ -22,23 +22,23 @@
     },
     {
       "path": "LICENSE-STATUS.md",
-      "bytes": 6254,
-      "sha256": "f9a031da32fca53af1259c38dc515439c3b1314780310dd09c7e7add5c3518c2"
+      "bytes": 3494,
+      "sha256": "bc9514309e574aaf8b70e1f571b24dbe3d5af946483af8b8d8157c8405aaf6e1"
     },
     {
       "path": "PORTABLE-BUILD.md",
-      "bytes": 6487,
-      "sha256": "2a7427c1410f83508ec0186a03b6314638119df6d3fbfa1012671417a95d86d4"
+      "bytes": 6626,
+      "sha256": "649515d582997fcb97f499c78e85352010ba99efc4a75611bb8f89b5a315c324"
     },
     {
       "path": "README.md",
-      "bytes": 9185,
-      "sha256": "2235d3b633edbed97f6ede82ad3636f05e1b510e8c4240551013490d0beb708b"
+      "bytes": 10525,
+      "sha256": "3be8dca551d51d8c0d445378e0fe38b18e65923ab2265dec14526cd2779f3b5c"
     },
     {
       "path": "Sources/App.swift",
-      "bytes": 48116,
-      "sha256": "f26aba2d8489c247494c959c7632de4e0cd89ad264e33e7cb000cfcfb93587b0"
+      "bytes": 48104,
+      "sha256": "1e5e60d9a917b2f319dedf1d278dcf41d7bddd34403409f8925a6abd9c6b3812"
     },
     {
       "path": "Sources/CandidatePaths.swift",
@@ -47,8 +47,8 @@
     },
     {
       "path": "Sources/Controls.swift",
-      "bytes": 23624,
-      "sha256": "8d9e122038779a190c690723d01ad0e1b1a9bde230f6ac5dfde2a1fabc629730"
+      "bytes": 23841,
+      "sha256": "cd88e9bae93dce2d972dabd564dfdc37232ddbda104ee7f6f3a99d3e9654c272"
     },
     {
       "path": "Sources/Icon.swift.in",
@@ -58,7 +58,7 @@
     {
       "path": "Sources/Info.plist",
       "bytes": 839,
-      "sha256": "ab899d8b0e3b99013e20d080dad7453bfc4eea235b7b16d80e81e84340141692"
+      "sha256": "409f5b4c8f5027c89eda7f082d98576dff7356d47f6f32270b2d56afed4202e4"
     },
     {
       "path": "Sources/LanguagePolicy.swift",
@@ -68,7 +68,7 @@
     {
       "path": "Sources/MCP.swift",
       "bytes": 11419,
-      "sha256": "766293aa2fd2088404390b79575c7ad56bd9f48bc502e8b41f2065d431dfd6b3"
+      "sha256": "1d4f69daa19f404ad56a1cbe290877e4d2448be85229135cfa56c6e11cabe253"
     },
     {
       "path": "Sources/Model.swift",
@@ -96,9 +96,19 @@
       "sha256": "53cb6f2bfcc23284dfe49b5cc84582648a4dc7c2d85cebb7976f8b39e62b31d3"
     },
     {
+      "path": "Sources/SystemDecodeProbe.swift",
+      "bytes": 4786,
+      "sha256": "bab073e4115cab8865433598e1a104606c93aacee8195db41b6e5fd1d6c11702"
+    },
+    {
+      "path": "Sources/SystemVideoEncode.swift",
+      "bytes": 12973,
+      "sha256": "03ab66b8c7caf30aa342ed5f83b2ad6e53d6bfa36de6649838b198231e117175"
+    },
+    {
       "path": "Sources/THIRD_PARTY_NOTICES.txt",
-      "bytes": 4566,
-      "sha256": "2c8f4e0880c73fd7c7e2ed6255f3a8f2938bdc7915c9f61a14120bf03037d81e"
+      "bytes": 6083,
+      "sha256": "965e5ce4282371489364b5b0ce50186d82e0c18792b018125144185c84c72c12"
     },
     {
       "path": "Sources/Travel.swift",
@@ -122,8 +132,8 @@
     },
     {
       "path": "Sources/adapter",
-      "bytes": 94,
-      "sha256": "948ec4edb9cbb476b57fbb94fcc74ee8ed8d0afbffe4807e9644261491905f86"
+      "bytes": 101,
+      "sha256": "139f1adad8355aefbda97e0ec80ecf7067f2a64007e061a1fdcda521f8524735"
     },
     {
       "path": "Sources/adapter.py",
@@ -131,9 +141,14 @@
       "sha256": "bc1e2b9e531acb2472037772dce1b240fd00a38635a8b65aa72551f2d7a1b9ea"
     },
     {
+      "path": "Sources/adapter_system.py",
+      "bytes": 6375,
+      "sha256": "be5a5f7d53821e1e1a2594b81817640644a96d2da4256cc0a33971df40143389"
+    },
+    {
       "path": "Sources/engine.py",
-      "bytes": 27825,
-      "sha256": "34f89939ecca57e65347c77131b8334f0a069804188e65e8bc0de2d6e56ad6cf"
+      "bytes": 29249,
+      "sha256": "c7fee0ddec626d64cd320b38ca452fb51f5447bc822d40755d9b32c71f1c4467"
     },
     {
       "path": "Sources/mcp-server",
@@ -143,7 +158,7 @@
     {
       "path": "Sources/mcp_server.py",
       "bytes": 11370,
-      "sha256": "b25a4e88b22e51c4473f4c12bb19362301b7456003ef7f0b9f032f43c39a16f6"
+      "sha256": "94f3078853de7303e3183607fe9ca1202bddfe3bba1979b7367235b6b1292d8d"
     },
     {
       "path": "Sources/mcp_setup.py",
@@ -152,13 +167,13 @@
     },
     {
       "path": "Sources/raw_auto.py",
-      "bytes": 14531,
-      "sha256": "4baa42cd9926666a1a6f9201a39ec08f38c4f4440f44da05b822739ae92bccc7"
+      "bytes": 14516,
+      "sha256": "74e61812fb2bcc56ed8a1ed078241a3f386cf608c0e147729d6332874378edce"
     },
     {
       "path": "Sources/raw_bridge.py",
-      "bytes": 10031,
-      "sha256": "2d4a1a7f20ff6ba5b7e14f2de449724c53cc261ad2f2f9e643416248fac132b8"
+      "bytes": 10088,
+      "sha256": "31f8f41b360de7b0d25fc3a0a3e7fe2ae55dabd8a0f969e3662103f3f6e2ca20"
     },
     {
       "path": "Sources/raw_catalog.py",
@@ -172,13 +187,13 @@
     },
     {
       "path": "Sources/rebuild-ffmpeg.sh",
-      "bytes": 805,
-      "sha256": "f609957a397b6f998f4e52e06d4971eed32efcab7fae42d8896e6c694ecde07d"
+      "bytes": 874,
+      "sha256": "d9d6db23da6e2ff073991cba8817a8a2e38e5c80fa07260e54f207e0efa0f3e9"
     },
     {
       "path": "Sources/resolve_raw.py",
       "bytes": 11884,
-      "sha256": "598237ea616e27fc23b3f4d6e145f234343eeadcbea112d92f06c69b6d1a4d63"
+      "sha256": "35d1a63d9ad33edc3c44ecac70beee939ec7eb7885bc135861fa532bb3ac9a27"
     },
     {
       "path": "Sources/runtime_paths.py",
@@ -207,8 +222,8 @@
     },
     {
       "path": "Sources/sony_native.py",
-      "bytes": 9886,
-      "sha256": "b342a8628b22bf2149bd6a04bdda2d788fa2c9b62c8573ff986eef602735bc3a"
+      "bytes": 9927,
+      "sha256": "f69baaf3b0604f68f1f64c7c7f1afac3e2e5c2021872958f056b344c6337796c"
     },
     {
       "path": "Sources/sony_restore.py",
@@ -216,9 +231,29 @@
       "sha256": "0874632b1439e6e259a630fb77996bd5ec884efc05c36674116ebc6c4049ace9"
     },
     {
+      "path": "Sources/system_decode.py",
+      "bytes": 4478,
+      "sha256": "639a55b4a76a958eaa2ea36d77ef654ebc273d087216ce9e7a44642c6dcf821b"
+    },
+    {
+      "path": "Sources/system_encode.py",
+      "bytes": 6073,
+      "sha256": "48984a14e019728c19bc776002e3e99c9e17f131d015e76a89f22bf5da607fd0"
+    },
+    {
+      "path": "Sources/system_header_metadata.py",
+      "bytes": 6125,
+      "sha256": "37b5e93402dc094a7e2943f8dfaf81155c500959e0263eda2da851b5f56077d0"
+    },
+    {
+      "path": "Sources/system_timeline.py",
+      "bytes": 1554,
+      "sha256": "cbb32ab2eadfb415fd77fd8d009a72f6a656b223ecc83f0d761e34db668e6e01"
+    },
+    {
       "path": "Sources/technical.py",
-      "bytes": 4231,
-      "sha256": "ed136e1dd94986ac3b12ae5934dafef8274053973052fb179a499a04c3125368"
+      "bytes": 3756,
+      "sha256": "77017b4d69e1623a1a94b3967f673425025430bb49e3d1f44999578559b02a61"
     },
     {
       "path": "Sources/travel.py",
@@ -232,8 +267,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.txt",
-      "bytes": 4566,
-      "sha256": "2c8f4e0880c73fd7c7e2ed6255f3a8f2938bdc7915c9f61a14120bf03037d81e"
+      "bytes": 6083,
+      "sha256": "965e5ce4282371489364b5b0ce50186d82e0c18792b018125144185c84c72c12"
     },
     {
       "path": "Tests/UpdaterTest.swift",
@@ -248,7 +283,7 @@
     {
       "path": "Tests/test_discard.py",
       "bytes": 3822,
-      "sha256": "0130456214f6d8c55d691f280085e501a296c7b33ad748eed91eb42c42150cf1"
+      "sha256": "c63fc196af0c4ce34c1254e070c5c1a111fce5ed8092b265bd9613f5e0e8d8d9"
     },
     {
       "path": "Tests/test_language_policy.swift",
@@ -262,8 +297,8 @@
     },
     {
       "path": "build-release-ready.sh",
-      "bytes": 1822,
-      "sha256": "94d261b8717e22cb38da34852070cb3c19d685d837ebd0a0f09f25feb9afcd53"
+      "bytes": 2105,
+      "sha256": "94c6f30f6cc8729fd17062a24c7486a5cc499d763a605429b4419724bd53029d"
     },
     {
       "path": "collect-crate-licenses.py",

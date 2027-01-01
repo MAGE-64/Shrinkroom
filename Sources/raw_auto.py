@@ -148,7 +148,8 @@ def export(api,base,q,guard):
     dst,development=encode(api,src,folder,prof,choice,q.get('bitrate'));guard.check()
     od=api.info(dst)
     with (folder/'decode.log').open('xb') as log:
-        rb.process(api,[api.FF,'-hide_banner','-v','error','-nostdin','-xerror','-progress','pipe:1','-i',str(dst),'-map','0:v:0','-map','0:a?','-fps_mode','passthrough','-f','null','-'],log,prof['frames'])
+        import system_decode
+        tracks=system_decode.check(api,dst,prof['frames']);log.write(('SYSTEM_DECODE_PASS videoTracks='+str(tracks)+' frames='+str(prof['frames'])+'\n').encode())
     reference=None
     if prof.get('bridgeAudio'):
         developed=folder/'developed'/src.with_suffix('.mov').name

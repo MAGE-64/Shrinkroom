@@ -120,7 +120,8 @@ def transcode(api,source,developed,folder,sd,md,axis,code):
     with (folder/'encode.log').open('x') as log:
         print(repr(cmd),file=log,flush=True)
         process(api,cmd,log,axis[3])
-        process(api,[*base,*inp,dst,'-map','0:v:0','-map','0:a?','-fps_mode','passthrough','-f','null','-'],log,axis[3])
+        import system_decode
+        tracks=system_decode.check(api,dst,axis[3]);print("SYSTEM_DECODE_PASS videoTracks="+str(tracks)+" frames="+str(axis[3]),file=log,flush=True)
     od=api.info(dst);v=one(api,od)
     require(v['codec_name']=='prores' and v['codec_tag_string']=='apcs' and v['pix_fmt']=='yuv422p10le','HOLD · LT proof failed')
     require(colors(v)==color and timeline(api,dst,v)==axis and tc(od,v)==code,'HOLD · color, timeline or timecode mismatch')

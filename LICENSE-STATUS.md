@@ -1,32 +1,17 @@
 # License scope / 许可范围
 
-Project-owned source code and documentation in this source-only candidate are licensed under the MIT License, Copyright (c) 2027 MAGE-64, as authorized by the copyright owner. See `LICENSE`. Third-party projects and components retain their own copyright and license terms, as described in `THIRD_PARTY_NOTICES.txt`. The MIT license does not grant third-party codec patents, trademarks, proprietary Apple ProRes product authorization, Apple Developer ID signing, notarization, or rights in DaVinci Resolve.
+Project-owned source and documentation: MIT, Copyright (c) 2027 MAGE-64. See LICENSE. All third-party components retain their own copyrights and licenses.
 
-本项目自有源代码和文档由权利人选择 MIT 许可，版权声明为 Copyright (c) 2027 MAGE-64。第三方项目和组件保留其各自许可，不以 MIT 覆盖。此候选仅含审查后的源码与文档，不包含编译后的应用、DMG、ZIP、编解码器、达芬奇程序或用户资料。公开二进制下载、专利与产品授权仍须完成独立审查。项目源码许可的确定不等于公开发行二进制许可。
-
-MIT license reference: https://opensource.org/license/mit
+本项目自有源码及文档采用 MIT，版权人为 2027 MAGE-64。第三方组件保留各自著作权和许可。
 
 ## 编解码许可声明 / Codec licensing notice
 
-缩印室的 H.264、HEVC（H.265）和 ProRes 视频编码工作流调用 macOS 自带的 VideoToolbox 硬件能力，正常工作流禁止软件视频编码回退。这仅表示使用设备已有能力，不代表本项目向用户授予任何额外编解码专利权利、商标许可或 Apple ProRes 产品授权。用户需自行确保其具体用途具有适用的权利；本声明不排除、限制或转嫁发行方依法应履行的义务。完整公开二进制分发授权尚未确认，当前源码发布不含安装包或编解码器二进制。
+0.7.5 对 H.264、HEVC、ProRes、ProRes RAW 与 AAC 的已验证输入采用 macOS 自带的 AVFoundation、VideoToolbox 或 AudioToolbox 系统解码；系统可能选择软件解码。输出视频仅使用 VideoToolbox 硬件编码，不允许软件编码回退。随包 FFmpeg 已移除七项原生解码器及其依赖 IMM5，仍包含 483 项其他解码器与码流解析器。项目不提供任何额外专利、商标或 Apple ProRes 产品授权；用户应确保适用使用权利，并不排除或转嫁发行方依法承担的义务。系统接口迁移降低部分独立实现分发风险，但不是完整专利或产品授权认定。
 
-Shrinkroom's H.264, HEVC (H.265), and ProRes video encoding workflows call the macOS-provided VideoToolbox hardware capabilities, with software video encoding fallback disabled. This uses existing device capabilities and grants no additional codec patent rights, trademark permissions, or Apple ProRes product authorization. Users must ensure their intended use is appropriately authorized; this notice does not exclude, limit, or shift any legal obligations of the distributor. Full public binary distribution clearance is not yet confirmed; the source-only repository contains no installer or codec binaries.
+Version 0.7.5 uses macOS-provided AVFoundation, VideoToolbox or AudioToolbox decoding for qualified H.264, HEVC, ProRes, ProRes RAW and AAC inputs; the operating system may decode in software. Video output requires VideoToolbox hardware encoding, with no software encoding fallback. Bundled FFmpeg removes seven native decoders and dependent IMM5, but retains 483 other decoder entries and bitstream parsers. The project grants no additional patents, trademark rights or Apple ProRes product authorization. Users must ensure appropriate rights for their use; this does not exclude or shift the distributor’s legal obligations. Migration to system APIs reduces some standalone implementation distribution risk, but does not constitute comprehensive patent or product clearance.
 
-### Qualified candidate FFmpeg capability inventory / 本机候选 FFmpeg 能力清单
+## Exact distributed codec scope
 
-The separately staged FFmpeg 9.0.2 binary (SHA-256 `2572a37984e002ae9263a3457c8065b227eddd3352b01941722cf980629a0d64`) was inspected with `-encoders`, `-decoders`, and `-buildconf`; that binary is **not** in this source repository. Build flags include `--disable-gpl --disable-nonfree --disable-autodetect --disable-network --enable-videotoolbox --enable-audiotoolbox --enable-static --disable-shared --disable-encoder=prores,prores_aw,prores_ks,aac`. These flags are not a patent-clearance determination.
+FFmpeg/FFprobe 9.0.2, LGPL-2.1-or-later; independent subprocesses, not linked into the application. The exact configuration, unmodified corresponding source, build recipe and full license are included in the application and the release source asset. Native software encoders prores, prores_aw, prores_ks and aac are disabled. Native decoders h264, hevc, prores, prores_raw, aac, aac_fixed and aac_latm are disabled; IMM5 is removed by their dependency closure. System aac_at remains. H.264, HEVC, ProRes and AAC bitstream parsers remain. Other FFmpeg codec implementations are retained for existing workflows. See the actual inventory accompanying this release. The inventory and LGPL compliance are not a legal determination of patent, trademark or proprietary product authorization. Apple macOS frameworks and externally installed Resolve are not redistributed. No Apple Developer ID or notarization is claimed. See the corresponding source and LICENSE files, https://ffmpeg.org/legal.html, https://developer.apple.com/documentation/videotoolbox, https://accessadvance.com/faq/, and https://www.via-la.com/licensing-programs/avc-h-264/.
 
-| Codec | Encoders present in qualified binary<br>候选二进制含有的编码器 | Decoders present<br>含有的解码器 |
-|---|---|---|
-| H.264 | `h264_videotoolbox` only; no native software H.264 encoder<br>仅硬件 | `h264` native software |
-| HEVC | `hevc_videotoolbox` only; no native software HEVC encoder<br>仅硬件 | `hevc` native software |
-| ProRes | `prores_videotoolbox` only; native `prores`, `prores_aw`, `prores_ks` disabled | native `prores`, `prores_raw` |
-| AAC | system `aac_at`; native software `aac` disabled | native `aac`, `aac_fixed`, `aac_latm`; system `aac_at` |
-
-Actual application behavior: video output uses the explicit VideoToolbox encoder with `-allow_sw 0`, including OSV and supported RAW export paths. Ordinary audio tracks are copied, not re-encoded; the four unselected native software ProRes and AAC encoders are disabled in the reduced build. All 491 decoder entries are unchanged compared with the preceding candidate. Native software decoding can be used for input processing and technical decode checks. The bundled build therefore cannot be accurately represented as containing *only* macOS system codecs or as free of software codec distribution considerations. Synthetic verification passed H.264, HEVC Main10, ProRes LT hardware output and decoding, exact AAC packet-copy preservation (48 packets each), and dual HEVC Main10 encoding. No supported application workflow was intentionally removed; native software decoders and third-party patent/product authorization remain binary release considerations. These checks are not legal authorization.
-
-实际应用：视频输出明确指定 VideoToolbox 且 `-allow_sw 0`（含 OSV 和已实现的 RAW 导出）。普通流程复制原音轨；精简构建已移除正常工作流没有选用的四个软件 ProRes/AAC 编码器，原 491 项解码器清单不变。输入处理和技术解码检查可能调用 FFmpeg 原生软件解码器。不能把候选二进制描述为「只有系统编解码器」或据此宣称免专利/分发义务。合成验证已通过 H.264、HEVC Main10、ProRes LT 硬件编码和解码、每次 48 个 AAC 包及时间戳 SHA 一致、双路 HEVC Main10 硬编；不等于公开分发权利。未有意删除应用支持的工作流。完整公开二进制授权须另行判断。
-
-Remaining unresolved: actual jurisdictions and scope of software H.264, HEVC, ProRes/ProRes RAW and AAC decoder/patent/product rights, separate from LGPL/MIT copyright compliance. Apple VideoToolbox API is intended for app developers; it does not authorize redistribution of separate software codec implementations. Apple Developer ID/notarization are intentionally not obtained for this local preview, and are separate from the codec-rights question. See https://developer.apple.com/videos/play/wwdc2020/10090/, https://accessadvance.com/faq/, and https://www.via-la.com/licensing-programs/avc-h-264/. No full public binary clearance is claimed.
-
-尚未解决：实际司法辖区与原生软件 H.264、HEVC、ProRes/ProRes RAW、AAC 解码器专利或产品授权的适用范围，与 LGPL/MIT 著作权合规独立。Apple 面向应用开发者的 VideoToolbox API 不代表批准分发独立的软件编解码器实现。本机预览按用户选择未申请 Developer ID 签名或公证，与编解码权利问题独立。未宣称完整公开二进制清权。
+本版 FFmpeg 与 FFprobe 9.0.2 为独立进程，遵循 LGPL-2.1 或更高版本；完整对应源码、构建配方、配置及许可证随包与发布源码资产提供。禁用四项原生软件编码器及七项原生软件解码器和依赖 IMM5；保留系统 aac_at、相关码流解析器及其他现有格式所需实现。实际清单随发行提供；开源版权合规与专利、商标、专有产品授权是独立事项。不会分发苹果系统框架或达芬奇。没有 Developer ID 签名或苹果公证。

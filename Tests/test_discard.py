@@ -1,7 +1,7 @@
 from pathlib import Path
 import tempfile,sys,unittest,os,json
 root=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root/'outputs-release-ready/缩印室 0.7.4.app/Contents/Resources'))
+sys.path.insert(0,str(root/'outputs-release-ready/缩印室 0.7.5.app/Contents/Resources'))
 from vault import Vault,stamp,identity,rename_exclusive
 import sidecar
 class Discard(unittest.TestCase):

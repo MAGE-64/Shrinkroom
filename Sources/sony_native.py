@@ -26,7 +26,7 @@ def run_video(api,cmd,folder,seconds,fps):
     begin=time.monotonic()
     with (folder/'sony-encode.log').open('x') as log:
         log.write(repr(cmd)+'\n');log.flush()
-        with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=api.ENV,text=True,errors='replace',start_new_session=True) as proc:
+        with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=api.ENV,cwd=folder,text=True,errors='replace',start_new_session=True) as proc:
             api.running=proc;frames=0
             try:
                 for line in proc.stdout:
@@ -85,7 +85,7 @@ def encode(api,base,q,src,d,old,c,xmlBefore,started):
     for key,opt in [('color_range','-color_range'),('color_space','-colorspace'),('color_primaries','-color_primaries'),('color_transfer','-color_trc')]:
         value=v.get(key);args += [opt,value if value not in (None,'unknown','reserved') else '2'] if key!='color_range' else ([opt,value] if value in ('tv','pc') else [])
     if c['codec']=='h264' and v.get('color_range') in ('tv','pc'):args+=['-bsf:v','h264_metadata=video_full_range_flag='+('1' if v['color_range']=='pc' else '0')]
-    args+=['-f','mp4',str(enc)];api.send(stage='encode',progress=0,speed=0);run_video(api,args,folder,float(d['format']['duration']),fps)
+    args=api.system_command(src,v,c,folder,enc,old,sony=True);api.send(stage='encode',progress=0,speed=0);run_video(api,args,folder,float(d['format']['duration']),fps)
     api.send(stage='verify',progress=.9);run(api,[MP4BOX,'-keep-utc','-rem','1','-out',str(nv),str(src)],folder,'sony-rem.log');run(api,[MP4BOX,'-keep-utc','-add',str(enc)+'#video:ID=1:tkidx=1','-out',str(mid),str(nv)],folder,'sony-add.log');run(api,[MP4BOX,'-keep-utc','-ref','3:cdsc:1','-out',str(ref),str(mid)],folder,'sony-ref.log')
     return finalize(api,base,q,src,d,old,c,xmlBefore,started,ref,dst,before,proof)
 

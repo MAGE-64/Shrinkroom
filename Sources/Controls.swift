@@ -405,12 +405,12 @@ struct ThirdPartyLicensesPanel:View {
   var body:some View {
     VStack(alignment:.leading,spacing:UIGrid.row) {
       Label(t("第三方组件与许可","Third-party components & licenses"),systemImage:"doc.text.magnifyingglass").font(.system(size:13,weight:.semibold))
-      Text(t("本机试用版 · 免费公开发行授权尚未全部确认","Local preview · public distribution rights not fully cleared"))
+      Text(t("免费发行版 · 不授予额外编解码权利","Free release · no additional codec rights granted"))
         .font(.system(size:13)).foregroundStyle(.secondary)
       DisclosureGroup(t("查看组件、许可证与授权边界","Components, licenses and distribution boundaries")) {
         VStack(alignment:.leading,spacing:UIGrid.group) {
           Text(t("FFmpeg 与 FFprobe 9.0.2","FFmpeg & FFprobe 9.0.2")).font(.system(size:13,weight:.semibold))
-          Text(t("内置独立命令行工具，LGPL 2.1 或更高版本。完整对应源码、构建脚本及许可随包提供。","Bundled standalone tools, LGPL 2.1 or later. Corresponding source, build script and license are included."))
+          Text(t("内置独立命令行工具，LGPL 2.1 或更高版本。完整对应源码、构建脚本及许可随包提供。0.7.5 移除七项原生解码器和依赖 IMM5，仍保留其他 483 项。","Bundled standalone tools, LGPL 2.1 or later. Corresponding source, build script and license are included. 0.7.5 removes seven native decoders and dependent IMM5; 483 other entries remain."))
           Link(t("FFmpeg 官方许可","FFmpeg license"),destination:URL(string:"https://ffmpeg.org/legal.html")!)
           Divider()
           Text("OSV2MKV 0.2.0").font(.system(size:13,weight:.semibold))
@@ -418,7 +418,7 @@ struct ThirdPartyLicensesPanel:View {
           Link(t("OSV2MKV 官方许可","OSV2MKV license"),destination:URL(string:"https://github.com/djkcyl/osv2mkv/blob/v0.2.0/LICENSE")!)
           Divider()
           Text(t("苹果系统框架","Apple system frameworks")).font(.system(size:13,weight:.semibold))
-          Text(t("调用 macOS 自带的 VideoToolbox 和 AVFoundation 等公开接口，不复制系统编解码器。ProRes 产品授权与认证尚未确认，H.264、H.265 专利覆盖也尚未确认。","Uses public macOS VideoToolbox and AVFoundation APIs; no system codecs are copied. ProRes product licensing/certification and H.264/H.265 patent coverage remain unconfirmed."))
+          Text(t("调用 macOS 自带的 VideoToolbox 和 AVFoundation 等公开接口，不复制系统编解码器。系统解码不等于全部硬件解码；视频仅硬编。项目不授额外许可，不转嫁发行方义务。","Uses public macOS VideoToolbox and AVFoundation APIs; no system codecs are copied. System decoding may use software; video encoding is hardware only. No additional license is granted, and distributor obligations are not shifted."))
           Link(t("Apple ProRes 授权产品","Apple ProRes authorized products"),destination:URL(string:"https://support.apple.com/en-us/118584")!)
           Link(t("H.265 专利许可说明","HEVC patent licensing FAQ"),destination:URL(string:"https://accessadvance.com/faq/")!)
           Divider()

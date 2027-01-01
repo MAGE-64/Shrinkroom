@@ -1,7 +1,7 @@
-缩印室 Shrinkroom 0.7.4 — 第三方组件与许可 / Third-party notices
-内部本机免费试用版
+缩印室 Shrinkroom 0.7.5 — 第三方组件与许可 / Third-party notices
+免费发行版
 
-Local preview. This document describes component licenses and current distribution boundaries; it is not a product certification or a patent license.
+Free release. This document describes component licenses and current distribution boundaries; it is not a product certification or a patent license.
 
 FFmpeg / FFprobe 9.0.2 — LGPL-2.1-or-later.
 独立命令行工具，内置，不与缩印室主程序链接
@@ -10,8 +10,8 @@ Bundled standalone command-line tools, invoked as separate processes.
 FFmpeg copyright belongs to the FFmpeg contributors; the full applicable license, corresponding exact source archive, build configuration, reproducible build script and observed license are included in Resources/FFmpeg.
 https://ffmpeg.org/legal.html
 No restrictions are placed on the user's rights to modify or replace the LGPL tools under their licenses.
-This build excludes the unused native software ProRes and AAC encoders (prores, prores_aw, prores_ks, aac); the native H.264/HEVC/ProRes/ProRes RAW/AAC decoders remain for compatibility. This does not establish public codec patent or proprietary product authorization.
-此构建移除未使用的原生 ProRes 与 AAC 软件编码器，保留原生 H.264、HEVC、ProRes、ProRes RAW、AAC 解码器以保障兼容性；不等于取得公开分发编解码专利或专有产品权利。
+This build excludes the unused native software ProRes and AAC encoders (prores, prores_aw, prores_ks, aac); 0.7.5 removes those native H.264/HEVC/ProRes/ProRes RAW/AAC decoders and dependent IMM5; AVFoundation/VideoToolbox/AudioToolbox replace qualified paths, not all existing formats. This does not establish public codec patent or proprietary product authorization.
+此构建移除未使用的原生 ProRes 与 AAC 软件编码器，0.7.5 移除原生 H.264、HEVC、ProRes、ProRes RAW、AAC 解码器及依赖IMM5，系统接口仅用于已验证路径；不等于取得公开分发编解码专利或专有产品权利。
 
 OSV2MKV 0.2.0 — MIT; bundled as fixed separate executable.
 https://github.com/djkcyl/osv2mkv/blob/v0.2.0/LICENSE
@@ -44,9 +44,14 @@ https://support.apple.com/en-us/118584
 DaVinci Resolve — proprietary external dependency. Some RAW formats require the separately installed, licensed local application and its documented headless scripting/interface. No Resolve binary, decoder, library or license is bundled. Do not bypass activation or limitations; respect the installed version's EULA.
 https://www.blackmagicdesign.com/products/davinciresolve/studio
 
-Public distribution: free-of-charge distribution does not itself clear H.264 or HEVC patent rights, or Apple ProRes product licensing/certification. The specific coverage of Shrinkroom remains unconfirmed; it has not been publicly released and no third-party endorsement is claimed.
+Public distribution: free-of-charge distribution does not itself clear H.264 or HEVC patent rights, or Apple ProRes product licensing/certification. The specific coverage of Shrinkroom remains unconfirmed; no third-party endorsement is claimed.
 https://www.via-la.com/licensing-programs/avc-h-264/
 https://accessadvance.com/faq/
 https://support.apple.com/en-us/118584
 
-V0.7.4 dev: GPAC / MP4Box 26.07-revrelease, LGPL-2.1-or-later; from exact official tag v26.07.0 ISO media only, separately executable with replaceable dylib. Corresponding unmodified source and configure/rebuild evidence enclosed in Resources/GPAC. No external FFmpeg, TLS, codec or other Homebrew dependencies. OSV 0.2.0 fixed upstream macOS arm64 binary; exact source, license and Cargo registry source/notice audit enclosed in Resources/OSV2MKV. Python 3.14.7 from PSF-signed and Apple-notarized official package, ARM64 interpreter relocated, optional no-use external extension modules omitted. PyYAML 6.0.3 pure-Python source, MIT. Exact source and package evidence enclosed Resources/Python. Paid codecs, trademarks, notarization and public patent rights remain separate, not confirmed by this technical build.
+0.7.5: GPAC / MP4Box 26.07-revrelease, LGPL-2.1-or-later; from exact official tag v26.07.0 ISO media only, separately executable with replaceable dylib. Corresponding unmodified source and configure/rebuild evidence enclosed in Resources/GPAC. No external FFmpeg, TLS, codec or other Homebrew dependencies. OSV 0.2.0 fixed upstream macOS arm64 binary; exact source, license and Cargo registry source/notice audit enclosed in Resources/OSV2MKV. Python 3.14.7 from PSF-signed and Apple-notarized official package, ARM64 interpreter relocated, optional no-use external extension modules omitted. PyYAML 6.0.3 pure-Python source, MIT. Exact source and package evidence enclosed Resources/Python. Paid codecs, trademarks, notarization and public patent rights remain separate, not confirmed by this technical build.
+
+
+0.7.5 对 H.264、HEVC、ProRes、ProRes RAW 与 AAC 的已验证输入采用 macOS 自带的 AVFoundation、VideoToolbox 或 AudioToolbox 系统解码；系统可能选择软件解码。输出视频仅使用 VideoToolbox 硬件编码，不允许软件编码回退。随包 FFmpeg 已移除七项原生解码器及其依赖 IMM5，仍包含 483 项其他解码器与码流解析器。项目不提供任何额外专利、商标或 Apple ProRes 产品授权；用户应确保适用使用权利，并不排除或转嫁发行方依法承担的义务。系统接口迁移降低部分独立实现分发风险，但不是完整专利或产品授权认定。
+
+Version 0.7.5 uses macOS-provided AVFoundation, VideoToolbox or AudioToolbox decoding for qualified H.264, HEVC, ProRes, ProRes RAW and AAC inputs; the operating system may decode in software. Video output requires VideoToolbox hardware encoding, with no software encoding fallback. Bundled FFmpeg removes seven native decoders and dependent IMM5, but retains 483 other decoder entries and bitstream parsers. The project grants no additional patents, trademark rights or Apple ProRes product authorization. Users must ensure appropriate rights for their use; this does not exclude or shift the distributor’s legal obligations. Migration to system APIs reduces some standalone implementation distribution risk, but does not constitute comprehensive patent or product clearance.

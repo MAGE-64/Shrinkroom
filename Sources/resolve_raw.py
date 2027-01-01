@@ -12,7 +12,7 @@ class Client:
     def __init__(self,log):
         self.p=sp.Popen([MCP],stdin=sp.PIPE,stdout=sp.PIPE,stderr=log,bufsize=0,start_new_session=True)
         self.buf=b'';self.i=0
-        self.rpc('initialize',dict(protocolVersion='2024-11-05',capabilities={},clientInfo={'name':'shrinkroom-local-raw','version':'0.7.4'}),30)
+        self.rpc('initialize',dict(protocolVersion='2024-11-05',capabilities={},clientInfo={'name':'shrinkroom-local-raw','version':'0.7.5'}),30)
         self._send(dict(jsonrpc='2.0',method='notifications/initialized',params={}))
     def _send(self,m):
         self.p.stdin.write((json.dumps(m,ensure_ascii=False)+'\n').encode());self.p.stdin.flush()

@@ -3,7 +3,7 @@ import argparse,fcntl,hashlib,json,os,re,selectors,stat,subprocess,sys,time,uuid
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from vault import local
-VERSION='0.7.4'
+VERSION='0.7.5'
 PROTOCOLS=('2025-11-25','2025-06-18','2025-03-26','2024-11-05')
 PATH={'type':'string','description':'Relative MOV, MP4 or OSV within the configured input directory.'}
 ID={'type':'string','description':'Exact queue job ID from queue_status.'}

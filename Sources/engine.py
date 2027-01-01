@@ -11,7 +11,7 @@ import sony_native
 TOOLS=Path(__file__).resolve().parent/'FFmpeg'
 FF=str(TOOLS/'ffmpeg')
 FP=str(TOOLS/'ffprobe')
-from runtime_paths import OSV, ADAPTER, SYSTEM_PATH
+from runtime_paths import OSV, ADAPTER, SYSTEM_PATH, PYTHON
 OSV_HASH='ce47cb5415862474345ec66df765e018bd3e25f41e6d63d8e972e55438650be2'
 ENV={'PATH':SYSTEM_PATH,'LANG':'C','LC_ALL':'C'}
 PIX={'yuv420p':('nv12','main'),'yuv420p10le':('p010le','main10'),'yuv422p10le':('p210le','main42210'),
@@ -33,8 +33,18 @@ def run(cmd,**kw):
     return p.stdout.decode(errors='replace')
 
 def info(p):
-    return json.loads(run([FP,'-v','error','-protocol_whitelist','file','-show_format','-show_streams',
+    d=json.loads(run([FP,'-v','error','-protocol_whitelist','file','-show_format','-show_streams',
                            '-show_chapters','-show_data_hash','sha256','-of','json',p]))
+    import system_header_metadata as header
+    for s in d['streams']:
+        try:
+            if s.get('codec_name') in ('h264','hevc'):
+                s.update(header.metadata(FF,ENV,p,s))
+            elif s.get('codec_name')=='prores' and not s.get('pix_fmt'):
+                s.update(header.prores422_metadata(FP,ENV,p,s))
+        except header.HeaderHold as e:
+            raise ValueError('HOLD · System decode metadata unsupported / 系统解码元数据未验证: '+str(e)) from e
+    return d
 
 def maintracks(data):
     return [s for s in data['streams'] if s['codec_type']=='video' and not s['disposition']['attached_pic']]
@@ -272,7 +282,16 @@ def verify(src,d,dst,osv,c,size,fps,pixel,orig_boxes):
             '时长不一致 / Duration mismatch')
     return dict(packets=x,camd=target[1:] if osv else [],output=describe(dst,result))
 
-def encode_command(src,d,v,c,folder,osv):
+def system_command(src,v,c,folder,dst,old,sony=False):
+    cfg=dict(source=str(src),dest=str(dst),stamp=old,mode=c['mode'],pixel=c['pixel'] or v['pix_fmt'],codec=c['codec'],
+             profile=c.get('proresProfile') or ('4444' if '444' in (c['pixel'] or v['pix_fmt']) else 'standard'),
+             value=int(c['quality']) if c['mode']=='Quality' else (1 if c['mode']=='Profile' else round(c['rate']*1e6)),
+             speed=bool(c.get('speed')),sony=sony,size=c.get('size',''),fps=c.get('fps',''))
+    path=folder/'system-encode.json'
+    with path.open('x') as f:json.dump(cfg,f)
+    return [str(PYTHON),'-IB',str(TOOLS.parent/'system_encode.py'),str(path)]
+
+def encode_command(src,d,v,c,folder,osv,old=None):
     pixel=c['pixel'] or v['pix_fmt']
     size=(v['width'],v['height'])
     if c['size']:
@@ -315,6 +334,8 @@ def encode_command(src,d,v,c,folder,osv):
                 '更改帧率不兼容时间码 / Cannot retime timecode')
         require(c['codec']!='prores' or ext.lower()=='.mov','ProRes → MOV')
         trial(folder,c['codec'],pixel,c,'%dx%d'%size,str(fps),ext[1:].lower())
+        if v.get('codec_name') in ('h264','hevc','prores'):
+            return system_command(src,v,c,folder,dest,old or stamp(src)),env,dest,size,fps,pixel
         filters=[]
         if c['size']:
             filters.append('scale=%d:%d'%size)
@@ -377,7 +398,7 @@ def encode(base,q):
     other=max(0,summary['size']-summary['seconds']*video_bps/8) if video_bps else summary['size']
     estimate=estimate+other
     if c['mode'] not in ('ABR','CBR'): estimate=max(estimate,summary['size'])
-    required=int((pair['stamp'][2] if pair else 0)+sum(x['stamp'][2] for x in xmlBefore)+estimate*(2.2 if osv else 1.1)+128*1024**2)
+    required=int((pair['stamp'][2] if pair else 0)+sum(x['stamp'][2] for x in xmlBefore)+estimate*(4 if osv else 2.2)+(summary['size'] if osv or v.get('codec_tag_string')=='hev1' else 0)+128*1024**2)
     available=shutil.disk_usage(out).free-256*1024**2
     require(available>required,f'输出盘空间不足 / Output volume space: need ~{required/1e9:.2f} GB; available {available/1e9:.2f} GB (estimate)')
     folder=out/('Archive-'+time.strftime('%Y%m%d-%H%M%S')+'-'+os.urandom(5).hex())
@@ -394,7 +415,7 @@ def encode(base,q):
             for p in (b,a):
                 if p.exists():p.unlink()
     send(stage='prepare',folder=str(folder))
-    cmd,env,dst,size,fps,pixel=encode_command(src,d,v,c,folder,osv)
+    cmd,env,dst,size,fps,pixel=encode_command(src,d,v,c,folder,osv,old)
     start=time.monotonic()
     hardware=not osv
     with (folder/'encode.log').open('x') as log:
@@ -409,7 +430,7 @@ def encode(base,q):
             for line in proc.stdout:
                 log.write(line)
                 tail=(tail+line)[-1100:]
-                if line.strip()=='VT_ADAPTER_EXACT_HARDWARE_NO_FALLBACK': hardware=True
+                if line.strip()=='VT_ADAPTER_EXACT_SYSTEM_DECODE_HARDWARE_NO_FALLBACK': hardware=True
                 frame=re.match(r'frame=\s*(\d+)',line)
                 if frame: frames=int(frame.group(1))
                 if line.startswith('out_time_us=') and line.strip()[12:].isdigit():

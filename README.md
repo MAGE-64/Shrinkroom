@@ -14,9 +14,9 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 > 官方源码仓库  
 > Official source repository: https://github.com/MAGE-64/Shrinkroom
 
-> Pre-1.0 development preview, source-only. Public binary distribution and codec rights review are pending; no installer or runtime binary is published here.
+> Pre-1.0 stable release; installer and corresponding third-party source are available through GitHub Releases.
 >
-> 1.0 之前的开发预览，仅发布源码；安装包与编解码权利仍待核实，此仓库未发布安装器或运行时二进制。
+> 1.0 之前的开发正式版本；安装器及对应第三方源码通过 GitHub Releases 下载。
 
 ## Scope / 功能
 - 支持多素材队列、原目录旁或逐队列输出及明确的编码参数。  
@@ -45,9 +45,9 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 | Linux, Android, iOS | Not supported<br>不支持 |
 
 ## Build and compatibility
-0.7.4 build target: Apple Silicon (arm64) macOS 27.0+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the qualified runtime tree is provided separately as a release asset after clearance. Unpack it into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The app was verified on the developer's M1 Pro with a renamed/moved bundle and an isolated HOME/PATH, 80 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
+0.7.5 build target: Apple Silicon (arm64) macOS 27.0+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The app was verified on the developer's M1 Pro with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
 
-0.7.4 构建目标为 Apple Silicon Mac（arm64）macOS 27.0 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；正式发行获准后另行提供合格运行时。开发机 M1 Pro 已实测移位应用、隔离 HOME 和 PATH、80 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
+0.7.5 构建目标为 Apple Silicon Mac（arm64）macOS 27.0 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。开发机 M1 Pro 已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
 
 ## Privacy and safety
 Local processing. No source material or media logs are sent to GitHub by the update checker. Internet access is used only for explicitly enabled/manually requested update checks and user-requested downloads. Originals are not silently replaced or deleted; generated output deletion is scoped; separate undo/retirement and verification rules apply.
@@ -57,25 +57,31 @@ Local processing. No source material or media logs are sent to GitHub by the upd
 ## Licenses and notices
 See THIRD_PARTY_NOTICES.txt and corresponding source archives. The bundled independent FFmpeg tools are LGPL 2.1-or-later; applicable corresponding source must remain available with the downloadable package. Other components retain their own licenses. Project-owned source and documentation: MIT (Copyright (c) 2027 MAGE-64), see `LICENSE`. Third-party licenses remain separate. The MIT license is not a third-party codec patent or product authorization. The preview is not Apple Developer ID signed or notarized; macOS may reject an untrusted download. No instructions to bypass Gatekeeper are provided. The clean source and build instructions are available as source-only documentation.
 
-自有源码采用 MIT（2027 MAGE-64）；第三方与专利、产品授权独立。独立 FFmpeg 工具遵循 LGPL 2.1 或更高版本；正式提供安装包时需附对应源码及许可。候选安装包并未取得 Developer ID 签名或苹果公证，macOS 可能拒绝运行，不提供绕过安全机制的指引。
+自有源码采用 MIT（2027 MAGE-64）；第三方与专利、产品授权独立。独立 FFmpeg 工具遵循 LGPL 2.1 或更高版本；安装包与对应源码及许可一同提供。安装包并未取得 Developer ID 签名或苹果公证，macOS 可能拒绝运行，不提供绕过安全机制的指引。
 
 ## 编解码许可声明 / Codec licensing notice
 
-缩印室的 H.264、HEVC（H.265）和 ProRes 视频编码工作流调用 macOS 自带的 VideoToolbox 硬件能力，正常工作流禁止软件视频编码回退。这仅表示使用设备已有能力，不代表本项目向用户授予任何额外编解码专利权利、商标许可或 Apple ProRes 产品授权。用户需自行确保其具体用途具有适用的权利；本声明不排除、限制或转嫁发行方依法应履行的义务。完整公开二进制分发授权尚未确认，当前源码发布不含安装包或编解码器二进制。
+0.7.5 对 H.264、HEVC、ProRes、ProRes RAW 与 AAC 的已验证输入采用 macOS 自带的 AVFoundation、VideoToolbox 或 AudioToolbox 系统解码；系统可能选择软件解码。输出视频仅使用 VideoToolbox 硬件编码，不允许软件编码回退。随包 FFmpeg 已移除七项原生解码器及其依赖 IMM5，仍包含 483 项其他解码器与码流解析器。项目不提供任何额外专利、商标或 Apple ProRes 产品授权；用户应确保适用使用权利，并不排除或转嫁发行方依法承担的义务。系统接口迁移降低部分独立实现分发风险，但不是完整专利或产品授权认定。
 
-Shrinkroom's H.264, HEVC (H.265), and ProRes video encoding workflows call the macOS-provided VideoToolbox hardware capabilities, with software video encoding fallback disabled. This uses existing device capabilities and grants no additional codec patent rights, trademark permissions, or Apple ProRes product authorization. Users must ensure their intended use is appropriately authorized; this notice does not exclude, limit, or shift any legal obligations of the distributor. Full public binary distribution clearance is not yet confirmed; the source-only repository contains no installer or codec binaries.
+Version 0.7.5 uses macOS-provided AVFoundation, VideoToolbox or AudioToolbox decoding for qualified H.264, HEVC, ProRes, ProRes RAW and AAC inputs; the operating system may decode in software. Video output requires VideoToolbox hardware encoding, with no software encoding fallback. Bundled FFmpeg removes seven native decoders and dependent IMM5, but retains 483 other decoder entries and bitstream parsers. The project grants no additional patents, trademark rights or Apple ProRes product authorization. Users must ensure appropriate rights for their use; this does not exclude or shift the distributor’s legal obligations. Migration to system APIs reduces some standalone implementation distribution risk, but does not constitute comprehensive patent or product clearance.
 
 ## 安装与安全 / Installation & security
 
-获准正式发行后，主要下载 `Shrinkroom-0.7.4-macOS-arm64.dmg`，先核 SHA-256，再双击挂载，通过正常 macOS 安全检查后将应用拖至 Applications。ZIP 仅为备选；依赖已随应用内置。
+主要下载 `Shrinkroom-0.7.5-macOS-arm64.dmg`，先核 SHA-256，再双击挂载，通过正常 macOS 安全检查后将应用拖至 Applications。依赖已随应用内置。
 
-After distribution clearance, the primary download is the macOS arm64 DMG; verify its SHA-256, mount it, and drag the app to Applications using the normal system security workflow. ZIP is optional. First launch follows the first macOS preferred language (Chinese variants → Simplified Chinese, others → English); an existing manual language choice is retained.
+The primary download is the macOS arm64 DMG; verify its SHA-256, mount it, and drag the app to Applications using the normal system security workflow. First launch follows the first macOS preferred language (Chinese variants → Simplified Chinese, others → English); an existing manual language choice is retained.
 
 本项目采用 GitHub 直接分发（侧载）路线。预览包未获得 Developer ID 签名或苹果公证，由用户自主选择下载及安装；macOS 安全判断不改变，可能拒绝运行。另见 `INSTALL.md` 的完整声明。
 
-The planned preview distribution is via GitHub, outside the Mac App Store; it is locally ad-hoc signed, not Developer ID signed or notarized. Users retain the normal OS security checks and choose whether to install. See `INSTALL.md` for details.
+Distribution is via GitHub, outside the Mac App Store; it is locally ad-hoc signed, not Developer ID signed or notarized. Users retain the normal OS security checks and choose whether to install. See `INSTALL.md` for details.
 
 ## Contribute / 反馈
 Report the software version, system architecture, reproducible steps and sanitized diagnostics only. Never attach private footage, file paths, tokens or full personal logs.
 
 反馈请提供版本、系统架构、复现步骤及已脱敏诊断；不要附私密素材、个人路径、令牌或全量个人日志。
+
+## 0.7.5 compatibility details
+
+Qualified inputs and outputs include ordinary H.264/HEVC/ProRes 422, Sony XAVC with private metadata, dual-lens OSV with LRF, and supported RAW export. Custom resolution and rational frame rates are available only for ordinary unprotected timelines. Tests covered synthetic 23.976/25/59.94 fps and 10-bit 4:2:2 output. Real Canon CRM, Sony OCN, Sony XAVC and OSV were tested on M1 Pro. Earlier Ronin ProRes RAW native development remains supported by the same system path; a full Ronin re-encode was not repeated in 0.7.5. IMM5 AVI is not supported; ProRes 4444 and mid-stream format changes are unqualified. Unsupported inputs fail explicitly; the original is preserved.
+
+已验证普通 H.264、HEVC、ProRes 422，带私有元数据的 Sony XAVC、双路 OSV 与 LRF，以及适用的 RAW 独立导出。自定义分辨率和有理数帧率仅适用于无保护时间轴的普通素材。合成测试覆盖 23.976、25、59.94 fps 及 10-bit 4:2:2 输出；M1 Pro 实测 Canon CRM、Sony OCN、Sony XAVC、OSV。Ronin ProRes RAW 沿用此前验证的系统显影路径，未重复 0.7.5 全片编码。IMM5 AVI 不支持，ProRes 4444 与中途格式变化未获验证。遇到不支持内容明确停止并保留原片。

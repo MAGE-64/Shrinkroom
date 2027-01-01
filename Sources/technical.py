@@ -18,15 +18,8 @@ def inspect(api,base,q):
     if decode:
         videos=api.maintracks(d)
         require(len(videos)==(2 if osv else 1),'Unexpected video track count')
-        cmd=[api.FF,'-hide_banner','-nostdin','-v','error','-xerror','-err_detect','explode','-protocol_whitelist','file','-i',str(p)]
-        for v in videos:cmd.extend(['-map','0:'+str(v['index'])])
-        cmd+=['-map','0:a?','-fps_mode','passthrough','-f','null','-']
-        with sp.Popen(cmd,env=api.ENV,stdout=sp.DEVNULL,stderr=sp.PIPE,start_new_session=True) as proc:
-            api.running=proc
-            try:
-                _,err=proc.communicate()
-                require(proc.returncode==0 and not err.strip(),'Decode failed '+err[-400:].decode(errors='replace'))
-            finally:api.running=None
+        import system_decode
+        require(system_decode.check(api,p,work=base/'SystemChecks')==len(videos),'System decode track mismatch')
         report.update(decode=True,videoTracks=len(videos))
     if metadata:
         require(j['state']!='retired','原片已清退，无法比对 / Original unavailable')

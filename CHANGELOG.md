@@ -1,3 +1,10 @@
+# 0.7.5
+
+- System decoding for qualified H.264, HEVC, ProRes/RAW and AAC; seven native decoder entries and dependent IMM5 removed. No software video encoding fallback.
+- Apple Silicon Mac only; ordinary custom geometry and fractional frame rates, protected metadata checks, canonical GitHub updates.
+- 0.7.5 使用系统解码，保留硬件编码、原音轨、时间轴、OSV、Sony 私有元数据；普通素材支持自定义尺寸及帧率。
+- Apple Silicon Mac 专用，Windows 不支持。DMG 本地 ad-hoc 签名，未公证。
+
 # 0.7.4 preview
 - Bundle Python/PyYAML, FFmpeg, GPAC/MP4Box and OSV2MKV with checked provenance and source/license notices.
 - Reuse hardware-only compression engine and explicit OSV adapter.

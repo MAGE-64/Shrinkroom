@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
 base=${0%/*}
-exec "$base/Python/bin/python3.14" -IB "$base/adapter.py" "$@"
+exec "$base/Python/bin/python3.14" -IB "$base/adapter_system.py" "$@"
