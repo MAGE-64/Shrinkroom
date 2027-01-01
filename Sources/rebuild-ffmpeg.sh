@@ -9,6 +9,6 @@ work=$(mktemp -d /tmp/shrinkroom-ffmpeg-rebuild.XXXXXXXX)
 cd "$work"
 tar -xf "$src"
 cd ffmpeg-9.0.2
-./configure --cc=clang --disable-autodetect --disable-gpl --disable-nonfree --disable-ffplay --disable-doc --disable-debug --disable-network --enable-videotoolbox --enable-audiotoolbox --disable-shared --enable-static
+./configure --cc=clang --disable-autodetect --disable-gpl --disable-nonfree --disable-ffplay --disable-doc --disable-debug --disable-network --enable-videotoolbox --enable-audiotoolbox --disable-shared --enable-static --disable-encoder=prores,prores_aw,prores_ks,aac
 make -j 4 ffmpeg ffprobe
 printf 'Rebuilt executables: %s/ffmpeg and %s/ffprobe\n' "$PWD" "$PWD"

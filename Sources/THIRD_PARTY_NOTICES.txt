@@ -10,6 +10,8 @@ Bundled standalone command-line tools, invoked as separate processes.
 FFmpeg copyright belongs to the FFmpeg contributors; the full applicable license, corresponding exact source archive, build configuration, reproducible build script and observed license are included in Resources/FFmpeg.
 https://ffmpeg.org/legal.html
 No restrictions are placed on the user's rights to modify or replace the LGPL tools under their licenses.
+This build excludes the unused native software ProRes and AAC encoders (prores, prores_aw, prores_ks, aac); the native H.264/HEVC/ProRes/ProRes RAW/AAC decoders remain for compatibility. This does not establish public codec patent or proprietary product authorization.
+此构建移除未使用的原生 ProRes 与 AAC 软件编码器，保留原生 H.264、HEVC、ProRes、ProRes RAW、AAC 解码器以保障兼容性；不等于取得公开分发编解码专利或专有产品权利。
 
 OSV2MKV 0.2.0 — MIT; bundled as fixed separate executable.
 https://github.com/djkcyl/osv2mkv/blob/v0.2.0/LICENSE

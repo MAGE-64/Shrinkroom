@@ -50,7 +50,7 @@ struct GitHubUpdateAsset:Decodable {
   }
   var qualified:Bool {
     size>0 && size<=1_500_000_000 && state=="uploaded" && checkedSHA != nil &&
-    name.range(of:"^Shrinkroom-[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?-macOS-arm64\\.(zip|dmg)$",options:[.regularExpression,.caseInsensitive]) != nil
+    name.range(of:"^Shrinkroom-[0-9]+\\.[0-9]+\\.[0-9]+(?:-[A-Za-z0-9.-]+)?-macOS-arm64\\.dmg$",options:[.regularExpression,.caseInsensitive]) != nil
   }
 }
 struct GitHubUpdateRelease:Decodable {
@@ -62,8 +62,8 @@ struct GitHubUpdateRelease:Decodable {
   let assets:[GitHubUpdateAsset]
   var version:ReleaseVersion? {ReleaseVersion(tag_name)}
   var asset:GitHubUpdateAsset? {
-    let candidates=assets.filter{$0.qualified && $0.name.lowercased().contains("shrinkroom-"+tag_name.trimmingCharacters(in:CharacterSet(charactersIn:"vV")).lowercased()+"-macos-arm64")}
-    return candidates.first(where:{$0.name.lowercased().hasSuffix(".dmg")}) ?? candidates.first
+    let expected="shrinkroom-"+tag_name.trimmingCharacters(in:CharacterSet(charactersIn:"vV")).lowercased()+"-macos-arm64.dmg"
+    return assets.first{$0.qualified && $0.name.lowercased()==expected}
   }
 }
 enum UpdateOutcome: Equatable {
@@ -71,9 +71,15 @@ enum UpdateOutcome: Equatable {
 }
 enum UpdateSelection {
   static func newest(_ releases:[GitHubUpdateRelease],current:ReleaseVersion,includePreview:Bool)->(UpdateOutcome,GitHubUpdateRelease?) {
-    let valid=releases.filter{ !$0.draft && $0.version != nil && (includePreview || (!$0.prerelease && $0.version!.prerelease.isEmpty)) }
+    let valid=releases.filter{ !$0.draft && $0.version != nil && $0.asset != nil && (includePreview || (!$0.prerelease && $0.version!.prerelease.isEmpty)) }
     guard let latest=valid.max(by:{$0.version! < $1.version!}) else{return (.noPublishedRelease,nil)}
     return current < latest.version! ? (.available(latest.tag_name),latest):(.current,nil)
+  }
+  static func response(data:Data?,httpStatus:Int?,networkError:Bool,current:ReleaseVersion,includePreview:Bool)->(UpdateOutcome,GitHubUpdateRelease?) {
+    guard !networkError,let code=httpStatus else{return (.failed,nil)}
+    guard code==200 else{return (status(code),nil)}
+    guard let data,data.count<5_000_000,let list=try? JSONDecoder().decode([GitHubUpdateRelease].self,from:data) else{return (.failed,nil)}
+    return newest(list,current:current,includePreview:includePreview)
   }
   static func status(_ code:Int)->UpdateOutcome {
     switch code {
@@ -195,12 +201,7 @@ final class UpdateService:ObservableObject {
     guard let r=request(url) else{return}
     checking=true;let preview=includePreview;let s=session(asset:false);checkSession=s
     s.dataTask(with:r){ [weak self,weak s] data,response,error in
-      var result:UpdateOutcome = .failed;var candidate:GitHubUpdateRelease?
-      if error==nil,let h=response as? HTTPURLResponse {
-        if h.statusCode==200,let data,data.count<5_000_000,let list=try? JSONDecoder().decode([GitHubUpdateRelease].self,from:data) {
-          (result,candidate)=UpdateSelection.newest(list,current:version,includePreview:preview)
-        } else {result=UpdateSelection.status(h.statusCode)}
-      }
+      let (result,candidate)=UpdateSelection.response(data:data,httpStatus:(response as? HTTPURLResponse)?.statusCode,networkError:error != nil,current:version,includePreview:preview)
       DispatchQueue.main.async {
         guard let self,let s,self.checkSession===s else{return}
         self.checking=false;self.outcome=result;self.release=candidate
