@@ -31,8 +31,8 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
   CLI and scoped local MCP access; directory watch remains CLI-only.
 - 本机候选内置必需运行依赖。部分 RAW 流程要求用户另行合法安装 DaVinci Resolve，不复制达芬奇及其专有编解码器。  
   The local app bundles its required redistributable runtime dependencies. Selected RAW workflows require an already installed, properly licensed DaVinci Resolve; no Resolve codecs or application are included.
-- 更新检查默认关闭；启用后启动时每日最多检查一次。私库访问需要用户自行授权只读令牌，并仅存入 macOS 钥匙串。下载由用户主动发起且核对 SHA-256，不静默安装或削弱系统安全。  
-  Update checking is opt-in; checks occur on launch, at most once per day. Private release access requires a user-authorized read-only token stored only in the macOS Keychain. Downloads are user-initiated and SHA-256 verified; no silent installation or weakening of system security.
+- 更新检查默认关闭；启用后启动时每日最多检查一次。私库访问需要用户自行授权只读令牌，并仅存入 macOS 钥匙串。仅将有合格 arm64 DMG 的版本识别为可安装更新；源码或仅 ZIP 的发布不触发安装更新。下载由用户主动发起且核对 SHA-256，不静默安装或削弱系统安全。  
+  Update checking is opt-in; checks occur on launch, at most once per day. Private release access requires a user-authorized read-only token stored only in the macOS Keychain. Only a release with a qualified arm64 DMG is an installable update; source-only or ZIP-only releases are ignored. Downloads are user-initiated and SHA-256 verified; no silent installation or weakening of system security.
 
 ## Platform compatibility / 平台兼容
 

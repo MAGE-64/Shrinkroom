@@ -12,8 +12,8 @@
     },
     {
       "path": "INSTALL.md",
-      "bytes": 5623,
-      "sha256": "b597ca5a68183fa672affbc3c136a1383eb6a3708f35dfa9446dc44a15a50064"
+      "bytes": 5805,
+      "sha256": "adf7e42b6c8f636b990ccbd863ebdf6e204d194147c576a127748bb8107a4f45"
     },
     {
       "path": "LICENSE",
@@ -22,18 +22,18 @@
     },
     {
       "path": "LICENSE-STATUS.md",
-      "bytes": 4675,
-      "sha256": "231d574a19ff93459b78b81f64eb5315f02fdccffab53404a8c3a9969f1a0480"
+      "bytes": 6254,
+      "sha256": "f9a031da32fca53af1259c38dc515439c3b1314780310dd09c7e7add5c3518c2"
     },
     {
       "path": "PORTABLE-BUILD.md",
-      "bytes": 6268,
-      "sha256": "2fc85bc78e96d1b6263f9921c6e2140f2b3df5e5a2450d0de559ecc73916132e"
+      "bytes": 6487,
+      "sha256": "2a7427c1410f83508ec0186a03b6314638119df6d3fbfa1012671417a95d86d4"
     },
     {
       "path": "README.md",
-      "bytes": 8959,
-      "sha256": "fde3327a9b1c338fbdb318040181d323ed103e697689831acfb0d60a919d127d"
+      "bytes": 9185,
+      "sha256": "2235d3b633edbed97f6ede82ad3636f05e1b510e8c4240551013490d0beb708b"
     },
     {
       "path": "Sources/App.swift",
@@ -97,8 +97,8 @@
     },
     {
       "path": "Sources/THIRD_PARTY_NOTICES.txt",
-      "bytes": 4079,
-      "sha256": "523203706402d74f28154f2fe9a6e02d926d2d97cdb69d2b9b723920cfa59921"
+      "bytes": 4566,
+      "sha256": "2c8f4e0880c73fd7c7e2ed6255f3a8f2938bdc7915c9f61a14120bf03037d81e"
     },
     {
       "path": "Sources/Travel.swift",
@@ -112,8 +112,8 @@
     },
     {
       "path": "Sources/Updater.swift",
-      "bytes": 17868,
-      "sha256": "f1c46ad15cb6f98ddc9b7bad8e38c96f9448e82748530b827f59904cf66a43ea"
+      "bytes": 18037,
+      "sha256": "d4474956a9e43f3ca5782f92f054b3fc756701d479e43301f508b3af427071a5"
     },
     {
       "path": "Sources/WorkflowGuide.swift",
@@ -172,8 +172,8 @@
     },
     {
       "path": "Sources/rebuild-ffmpeg.sh",
-      "bytes": 756,
-      "sha256": "5cdb53764cf30ac3b5b93f500c34ecf654d28a37e610234eb99cefcbf9e31195"
+      "bytes": 805,
+      "sha256": "f609957a397b6f998f4e52e06d4971eed32efcab7fae42d8896e6c694ecde07d"
     },
     {
       "path": "Sources/resolve_raw.py",
@@ -232,13 +232,13 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.txt",
-      "bytes": 4079,
-      "sha256": "523203706402d74f28154f2fe9a6e02d926d2d97cdb69d2b9b723920cfa59921"
+      "bytes": 4566,
+      "sha256": "2c8f4e0880c73fd7c7e2ed6255f3a8f2938bdc7915c9f61a14120bf03037d81e"
     },
     {
       "path": "Tests/UpdaterTest.swift",
-      "bytes": 2576,
-      "sha256": "3641cc82f913b9069fa55e8a66687d43ec2e72a2ef4a2e706c1b77dceb1bbc21"
+      "bytes": 4013,
+      "sha256": "cf0300f1be6925bd3537965fa1ab04f2632c1b85a3f4d1a2e9f168252eb6d88d"
     },
     {
       "path": "Tests/test_candidate_paths.swift",
