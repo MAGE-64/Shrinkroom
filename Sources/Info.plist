@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>io.github.mage-64.shrinkroom</string>
+<key>CFBundleName</key><string>Shrinkroom</string>
+<key>CFBundleDisplayName</key><string>缩印室 0.7.4</string>
+<key>CFBundleExecutable</key><string>ArchiveStudio</string>
+<key>CFBundleIconFile</key><string>Archive.icns</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>740</string>
+<key>CFBundleShortVersionString</key><string>0.7.4</string>
+<key>LSMinimumSystemVersion</key><string>27.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>CFBundleLocalizations</key><array><string>zh-Hans</string><string>en</string></array>
+</dict></plist>
