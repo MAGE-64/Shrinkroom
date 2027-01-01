@@ -1,3 +1,8 @@
+# 0.7.6
+
+- Public release checks and verified downloads no longer call anonymous REST.
+- 公开检查及校验下载不再依赖匿名 REST API；私库授权仍可选。
+
 # 0.7.5
 
 - System decoding for qualified H.264, HEVC, ProRes/RAW and AAC; seven native decoder entries and dependent IMM5 removed. No software video encoding fallback.

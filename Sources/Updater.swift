@@ -106,6 +106,139 @@ final class UpdateRedirectGuard:NSObject,URLSessionTaskDelegate,@unchecked Senda
     var safe=request;safe.setValue(nil,forHTTPHeaderField:"Authorization");completionHandler(safe)
   }
 }
+// Public GitHub release pages/assets are independent of the anonymous REST API.
+// There is exactly one fixed repository, exact stable SemVer and exact asset names.
+enum PublicUpdate {
+  static let base="https://github.com/MAGE-64/Shrinkroom/releases/"
+  static let latest=URL(string:base+"latest")!
+  static let maxBytes:Int64=1_500_000_000
+  static let maxManifest=16_384
+  static func clean(_ u:URL)->Bool {
+    u.scheme=="https" && u.user==nil && u.password==nil && u.port==nil && u.fragment==nil
+  }
+  static func tag(_ u:URL)->String? {
+    guard clean(u),u.host=="github.com",u.query==nil,
+      let c=URLComponents(url:u,resolvingAgainstBaseURL:false),
+      c.percentEncodedPath.hasPrefix("/MAGE-64/Shrinkroom/releases/tag/") else{return nil}
+    let s=String(c.percentEncodedPath.dropFirst("/MAGE-64/Shrinkroom/releases/tag/".count))
+    guard s.range(of:"^v(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$",options:.regularExpression) != nil,
+      ReleaseVersion(s) != nil else{return nil}
+    return s
+  }
+  static func assetName(_ tag:String)->String {"Shrinkroom-"+String(tag.dropFirst())+"-macOS-arm64.dmg"}
+  static func assetURL(_ tag:String,_ name:String)->URL? {
+    guard let u=URL(string:base+"tag/"+tag),Self.tag(u)==tag,
+      name=="SHA256SUMS.txt" || name==assetName(tag) else{return nil}
+    return URL(string:base+"download/"+tag+"/"+name)
+  }
+  static func originAsset(_ u:URL)->Bool {
+    guard clean(u),u.host=="github.com",u.query==nil,
+      let c=URLComponents(url:u,resolvingAgainstBaseURL:false) else{return false}
+    let p=c.percentEncodedPath.split(separator:"/",omittingEmptySubsequences:false)
+    guard p.count==7,p[0]=="",p[1]=="MAGE-64",p[2]=="Shrinkroom",p[3]=="releases",p[4]=="download" else{return false}
+    return assetURL(String(p[5]),String(p[6]))==u
+  }
+  static func releaseCDN(_ u:URL)->Bool {
+    guard clean(u),u.host=="release-assets.githubusercontent.com",u.query != nil,
+      let c=URLComponents(url:u,resolvingAgainstBaseURL:false) else{return false}
+    // Fixed numeric repository ID verified from the official GitHub release asset redirects.
+    return c.percentEncodedPath.range(of:"^/github-production-release-asset/1519638004/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",options:.regularExpression) != nil
+  }
+  static func redirect(from:URL,to:URL)->Bool {originAsset(from) && releaseCDN(to)}
+  static func responseURL(_ u:URL?,expected:URL)->Bool {guard let u else{return false};return u==expected || releaseCDN(u)}
+  static func sha(_ bytes:Data,name:String)->String? {
+    guard bytes.count>0,bytes.count<=maxManifest,let text=String(data:bytes,encoding:.utf8),!text.contains("\u{0000}") else{return nil}
+    var matches=[String]()
+    for line in text.split(whereSeparator: { $0.isNewline }) {
+      // GNU/BSD shasum output; reject ambiguity, duplicate, additional paths for the selected installer.
+      let pieces=line.split(whereSeparator:{$0.isWhitespace})
+      if pieces.count==2 {
+        let n=String(pieces[1]);let file=n.hasPrefix("*") ? String(n.dropFirst()):n
+        if file==name {
+          let digest=String(pieces[0]).lowercased()
+          guard digest.range(of:"^[0-9a-f]{64}$",options:.regularExpression) != nil else{return nil}
+          matches.append(digest)
+        }
+      }
+    }
+    return matches.count==1 ? matches[0]:nil
+  }
+  static func latestTag(code:Int,location:String?)->String? {
+    guard [301,302,303,307,308].contains(code),let location,let u=URL(string:location) else{return nil}
+    return tag(u)
+  }
+  static func release(tag:String,sha:String,size:Int64,current:ReleaseVersion)->(UpdateOutcome,GitHubUpdateRelease?) {
+    guard let page=URL(string:base+"tag/"+tag),Self.tag(page)==tag,let v=ReleaseVersion(tag),
+      size>0,size<=maxBytes,sha.range(of:"^[0-9a-f]{64}$",options:.regularExpression) != nil else{return (.noPublishedRelease,nil)}
+    guard current<v else{return (.current,nil)}
+    let a=GitHubUpdateAsset(id:0,name:assetName(tag),size:size,state:"uploaded",digest:"sha256:"+sha)
+    return (.available(tag),GitHubUpdateRelease(tag_name:tag,html_url:page.absoluteString,body:nil,draft:false,prerelease:false,assets:[a]))
+  }
+  static func request(_ u:URL,method:String,current:String)->URLRequest {
+    var r=URLRequest(url:u,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:20)
+    r.httpMethod=method;r.setValue("Shrinkroom/"+current,forHTTPHeaderField:"User-Agent")
+    r.setValue("application/octet-stream",forHTTPHeaderField:"Accept");return r
+  }
+  static func check(_ session:URLSession,current:ReleaseVersion,currentText:String) async ->(UpdateOutcome,GitHubUpdateRelease?) {
+    do {
+      let (_,rr)=try await session.data(for:request(latest,method:"HEAD",current:currentText))
+      guard let r=rr as? HTTPURLResponse,r.url==latest else{return (.failed,nil)}
+      if r.statusCode==404 || ([301,302,303,307,308].contains(r.statusCode) && r.value(forHTTPHeaderField:"Location")=="https://github.com/MAGE-64/Shrinkroom/releases"){return (.noPublishedRelease,nil)}
+      guard let t=latestTag(code:r.statusCode,location:r.value(forHTTPHeaderField:"Location")) else{return (.failed,nil)}
+      guard let manifest=assetURL(t,"SHA256SUMS.txt"),let installer=assetURL(t,assetName(t)) else{return (.failed,nil)}
+      let (stream,mr)=try await session.bytes(for:request(manifest,method:"GET",current:currentText))
+      guard let m=mr as? HTTPURLResponse,responseURL(m.url,expected:manifest) else{return (.failed,nil)}
+      if m.statusCode==404{return (.noPublishedRelease,nil)}
+      guard m.statusCode==200 else{return (.failed,nil)}
+      guard m.expectedContentLength>0,m.expectedContentLength<=Int64(maxManifest) else{return (.noPublishedRelease,nil)}
+      var manifestData=Data();for try await b in stream {
+        guard manifestData.count<maxManifest else{return (.noPublishedRelease,nil)}
+        manifestData.append(b)
+      }
+      guard manifestData.count==Int(m.expectedContentLength),let h=sha(manifestData,name:assetName(t)) else{return (.noPublishedRelease,nil)}
+      let (_,ar)=try await session.data(for:request(installer,method:"HEAD",current:currentText))
+      guard let a=ar as? HTTPURLResponse,responseURL(a.url,expected:installer) else{return (.failed,nil)}
+      if a.statusCode==404{return (.noPublishedRelease,nil)}
+      guard a.statusCode==200 else{return (.failed,nil)}
+      return release(tag:t,sha:h,size:a.expectedContentLength,current:current)
+    }catch{return (.failed,nil)}
+  }
+  static func configuration(asset:Bool)->URLSessionConfiguration {
+    let c=URLSessionConfiguration.ephemeral;c.timeoutIntervalForRequest=20;c.timeoutIntervalForResource=asset ? 600:60
+    c.httpShouldSetCookies=false;c.urlCache=nil;c.urlCredentialStorage=nil;return c
+  }
+}
+class PublicRedirectGuard:NSObject,URLSessionTaskDelegate,@unchecked Sendable {
+  func urlSession(_ session:URLSession,task:URLSessionTask,willPerformHTTPRedirection response:HTTPURLResponse,
+                  newRequest request:URLRequest,completionHandler:@escaping (URLRequest?)->Void) {
+    guard let from=response.url,let to=request.url,PublicUpdate.redirect(from:from,to:to) else{completionHandler(nil);return}
+    var safe=request;safe.setValue(nil,forHTTPHeaderField:"Authorization");completionHandler(safe)
+  }
+}
+final class PublicDownloadGuard:PublicRedirectGuard,URLSessionDownloadDelegate,@unchecked Sendable {
+  let expected:URL;let size:Int64;let sha:String;let dest:URL;let done:(Bool)->Void
+  private var valid=false
+  init(expected:URL,size:Int64,sha:String,dest:URL,done:@escaping (Bool)->Void){
+    self.expected=expected;self.size=size;self.sha=sha;self.dest=dest;self.done=done
+  }
+  func urlSession(_ session:URLSession,downloadTask:URLSessionDownloadTask,didWriteData bytesWritten:Int64,totalBytesWritten:Int64,totalBytesExpectedToWrite:Int64){
+    if totalBytesWritten>size || totalBytesWritten>PublicUpdate.maxBytes || (totalBytesExpectedToWrite>0 && totalBytesExpectedToWrite != size){downloadTask.cancel()}
+  }
+  func urlSession(_ session:URLSession,downloadTask:URLSessionDownloadTask,didFinishDownloadingTo location:URL){
+    guard let h=downloadTask.response as? HTTPURLResponse,h.statusCode==200,
+      PublicUpdate.responseURL(h.url,expected:expected) else{return}
+    do {
+      let actualSize=(try FileManager.default.attributesOfItem(atPath:location.path)[.size] as? NSNumber)?.int64Value
+      guard actualSize==size,size<=PublicUpdate.maxBytes else{return}
+      let f=try FileHandle(forReadingFrom:location);defer{try? f.close()}
+      var hash=SHA256();while let bytes=try f.read(upToCount:1_048_576),!bytes.isEmpty {hash.update(data:bytes)}
+      guard hash.finalize().map({String(format:"%02x",$0)}).joined()==sha,!FileManager.default.fileExists(atPath:dest.path) else{return}
+      try FileManager.default.moveItem(at:location,to:dest);valid=true
+    }catch{}
+  }
+  func urlSession(_ session:URLSession,task:URLSessionTask,didCompleteWithError error:Error?){done(valid && error==nil)}
+}
+
 final class UpdateService:ObservableObject {
   static let repo="MAGE-64/Shrinkroom"
   private let defaults=UserDefaults.standard
@@ -196,9 +329,21 @@ final class UpdateService:ObservableObject {
     return URLSession(configuration:c,delegate:UpdateRedirectGuard(asset:asset),delegateQueue:nil)
   }
   func check() {
-    guard !checking,let version=ReleaseVersion(currentVersion),let url=URL(string:"https://api.github.com/repos/"+Self.repo+"/releases?per_page=30") else{return}
+    guard !checking,!downloading,let version=ReleaseVersion(currentVersion) else{return}
     noticeZH="";noticeEN="";release=nil;outcome=nil
-    guard let r=request(url) else{return}
+    if !privateAccess {
+      let s=URLSession(configuration:PublicUpdate.configuration(asset:false),delegate:PublicRedirectGuard(),delegateQueue:nil)
+      checkSession=s;checking=true;let current=currentVersion
+      Task { @MainActor [weak self] in
+        let (result,candidate)=await PublicUpdate.check(s,current:version,currentText:current)
+        guard let self,self.checkSession===s else{return}
+        self.checking=false;self.outcome=result;self.release=candidate
+        self.checkedDate=Date();self.defaults.set(self.checkedDate,forKey:self.prefix+"lastCheck")
+        self.checkSession=nil;s.finishTasksAndInvalidate()
+      }
+      return
+    }
+    guard let url=URL(string:"https://api.github.com/repos/"+Self.repo+"/releases?per_page=30"),let r=request(url) else{return}
     checking=true;let preview=includePreview;let s=session(asset:false);checkSession=s
     s.dataTask(with:r){ [weak self,weak s] data,response,error in
       let (result,candidate)=UpdateSelection.response(data:data,httpStatus:(response as? HTTPURLResponse)?.statusCode,networkError:error != nil,current:version,includePreview:preview)
@@ -219,7 +364,9 @@ final class UpdateService:ObservableObject {
   // digest, exact product/arch/version naming, and expected bytes. Never execute
   // or replace an app automatically; Gatekeeper remains intact.
   func download(english:Bool) {
-    guard !downloading,!checking,let asset=release?.asset,let sha=asset.checkedSHA,let u=URL(string:"https://api.github.com/repos/"+Self.repo+"/releases/assets/"+String(asset.id)),let r=request(u,asset:true) else{return}
+    guard !downloading,!checking,let candidate=release,let asset=candidate.asset,let sha=asset.checkedSHA else{return}
+    if asset.id==0 {downloadPublic(candidate: candidate,asset:asset,sha:sha);return}
+    guard privateAccess,let u=URL(string:"https://api.github.com/repos/"+Self.repo+"/releases/assets/"+String(asset.id)),let r=request(u,asset:true) else{return}
     let panel=NSSavePanel();panel.nameFieldStringValue=asset.name
     guard panel.runModal() == .OK,let dest=panel.url,!FileManager.default.fileExists(atPath:dest.path) else{return}
     downloading=true;noticeZH="正在下载并核对 SHA-256";noticeEN="Downloading and verifying SHA-256"
@@ -248,6 +395,24 @@ final class UpdateService:ObservableObject {
       }
     }.resume()
   }
+  private func downloadPublic(candidate:GitHubUpdateRelease,asset:GitHubUpdateAsset,sha:String){
+    guard let u=PublicUpdate.assetURL(candidate.tag_name,asset.name),asset.size>0,asset.size<=PublicUpdate.maxBytes else{return}
+    let panel=NSSavePanel();panel.nameFieldStringValue=asset.name
+    guard panel.runModal() == .OK,let dest=panel.url,!FileManager.default.fileExists(atPath:dest.path) else{return}
+    downloading=true;noticeZH="正在下载并核对 SHA-256";noticeEN="Downloading and verifying SHA-256"
+    let delegate=PublicDownloadGuard(expected:u,size:asset.size,sha:sha,dest:dest){[weak self] valid in
+      DispatchQueue.main.async {
+        guard let self else{return}
+        self.downloading=false;let s=self.downloadSession;self.downloadSession=nil
+        self.noticeZH=valid ? "下载完成，SHA-256 一致；尚未安装，请核验签名":"下载未通过身份、大小或 SHA-256 核验，未安装"
+        self.noticeEN=valid ? "Downloaded, SHA-256 verified. Not installed; verify the signature.":"Download failed identity, size, or SHA-256 verification. Not installed."
+        s?.finishTasksAndInvalidate()
+      }
+    }
+    let s=URLSession(configuration:PublicUpdate.configuration(asset:true),delegate:delegate,delegateQueue:nil)
+    downloadSession=s
+    s.downloadTask(with:PublicUpdate.request(u,method:"GET",current:currentVersion)).resume()
+  }
   func message(english:Bool)->String {
     if checking{return english ? "Checking…":"正在检查更新…"}
     guard let outcome else{return english ? "No update check yet":"尚未检查更新"}
@@ -273,17 +438,17 @@ struct UpdatePanel:View {
         Spacer()
         Toggle(t("自动检查更新","Check automatically"),isOn:Binding(get:{model.automatic},set:{model.setAutomatic($0)})).toggleStyle(.switch).controlSize(.small).font(.system(size:11))
       }
-      Text(t("开启后启动时每日最多检查一次；不会自动下载或替换程序","When enabled, check at launch at most once a day. Never downloads or replaces the app automatically.")).font(.system(size:11)).foregroundStyle(.secondary)
+      Text(t("公开发布检查无需 GitHub 登录或令牌；开启后启动时每日最多检查一次，不自动下载或安装。","Public release checks need no GitHub login or token. Automatic checks run at launch at most once a day; no automatic downloads or installs.")).font(.system(size:11)).foregroundStyle(.secondary)
       HStack {
         Text(t("当前版本：","Current version: ")+model.currentVersion).font(.system(size:13))
         Spacer()
         Button(t("检查更新","Check now")){model.check()}.disabled(model.checking || model.downloading)
       }
       HStack {
-        Toggle(t("包括预发布版","Include prereleases"),isOn:Binding(get:{model.includePreview},set:{model.setPreview($0)})).font(.system(size:11))
+        Toggle(t("包括预发布版（仅私库）","Include prereleases (private only)"),isOn:Binding(get:{model.includePreview},set:{model.setPreview($0)})).font(.system(size:11)).disabled(!model.privateAccess || model.checking || model.downloading)
         Spacer()
-        Button(model.privateAccess ? t("更换私有授权…","Replace private access…"):t("私有仓库授权…","Authorize private repo…")){model.configurePrivateToken(english:english)}.disabled(model.checking || model.downloading)
-        if model.privateAccess {Button(t("清除授权","Clear access")){model.forgetPrivateToken()}.disabled(model.checking || model.downloading)}
+        Button(model.privateAccess ? t("更换私有授权…","Replace private access…"):t("可选：私有仓库授权…","Optional: authorize private repo…")){model.configurePrivateToken(english:english)}.disabled(model.checking || model.downloading)
+        if model.privateAccess {Button(t("恢复公开检查并清除授权","Use public & clear access")){model.forgetPrivateToken()}.disabled(model.checking || model.downloading)}
       }
       Text(model.message(english:english)).font(.system(size:13))
       if let date=model.checkedDate {Text(t("最近检查：","Last checked: ")+date.formatted(date:.numeric,time:.shortened)).font(.system(size:11)).foregroundStyle(.secondary)}

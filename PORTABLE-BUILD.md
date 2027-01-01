@@ -1,4 +1,4 @@
-# Shrinkroom 0.7.5 portable arm64 build
+# Shrinkroom 0.7.6 portable arm64 build
 
 Runtime requirements: supported Apple Silicon macOS 27.0+; no Homebrew, no Python installation, no GPAC installation, no OSV installation. DaVinci Resolve is separately installed and licensed by the user and only needed for supported RAW formats. Codex/DeepSeek Harness are optional MCP caller clients; ordinary GUI/CLI is independent. Generic MCP configuration is generated without an installed client. No live private GitHub credential or remote release is needed for local use. Do not use this evidence as a patent clearance or notarization claim.
 
@@ -21,3 +21,10 @@ Runtime requirements: supported Apple Silicon macOS 27.0+; no Homebrew, no Pytho
 
 Run GUI normally; for CLI: `<app>/Contents/Resources/shrinkroom-cli --help`. For MCP obtain the config through Settings; the command explicitly points to the app-local executable and stdio Python server. If app location changes, generate a new client config. Never force-install MCP callers; user-granted scopes remain unchanged. Software updater only checks when explicitly enabled or manually requested, never auto-installs or overwrites. Private access requires the user to authorize a specific read-only GitHub token in Keychain; this was not activated during tests.
 
+
+
+## 0.7.6 public updates
+
+Public update checks now use the fixed GitHub release website and release assets, not the unauthenticated REST API. No login or token is required; only exact stable SemVer tags, exact arm64 DMG names, an unambiguous SHA-256 entry and verified bounded asset lengths qualify. The user initiates downloads and manually installs after verification. Private repository authorization remains optional and uses the previous authenticated REST flow; its prerelease switch only applies to private access. This does not bypass website restrictions or normal macOS security checks.
+
+公开检查更新改用固定 GitHub 发布网页及资产，不使用匿名 REST API。无需登录或令牌；仅接受严格稳定版本号、精确 arm64 DMG 文件名、唯一 SHA-256 摘要和经过核验的有界资产长度。下载由用户主动触发，校验后手动安装；私有仓库认证为可选，沿用已授权 REST 流程，预发布选项只适用于私库。不绕过网页限制或 macOS 安全检查。

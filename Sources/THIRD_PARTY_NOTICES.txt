@@ -1,4 +1,4 @@
-缩印室 Shrinkroom 0.7.5 — 第三方组件与许可 / Third-party notices
+缩印室 Shrinkroom 0.7.6 — 第三方组件与许可 / Third-party notices
 免费发行版
 
 Free release. This document describes component licenses and current distribution boundaries; it is not a product certification or a patent license.
@@ -55,3 +55,7 @@ https://support.apple.com/en-us/118584
 0.7.5 对 H.264、HEVC、ProRes、ProRes RAW 与 AAC 的已验证输入采用 macOS 自带的 AVFoundation、VideoToolbox 或 AudioToolbox 系统解码；系统可能选择软件解码。输出视频仅使用 VideoToolbox 硬件编码，不允许软件编码回退。随包 FFmpeg 已移除七项原生解码器及其依赖 IMM5，仍包含 483 项其他解码器与码流解析器。项目不提供任何额外专利、商标或 Apple ProRes 产品授权；用户应确保适用使用权利，并不排除或转嫁发行方依法承担的义务。系统接口迁移降低部分独立实现分发风险，但不是完整专利或产品授权认定。
 
 Version 0.7.5 uses macOS-provided AVFoundation, VideoToolbox or AudioToolbox decoding for qualified H.264, HEVC, ProRes, ProRes RAW and AAC inputs; the operating system may decode in software. Video output requires VideoToolbox hardware encoding, with no software encoding fallback. Bundled FFmpeg removes seven native decoders and dependent IMM5, but retains 483 other decoder entries and bitstream parsers. The project grants no additional patents, trademark rights or Apple ProRes product authorization. Users must ensure appropriate rights for their use; this does not exclude or shift the distributor’s legal obligations. Migration to system APIs reduces some standalone implementation distribution risk, but does not constitute comprehensive patent or product clearance.
+
+0.7.6 changes the public update transport only; the third-party runtime, codec inventory and legal scope are unchanged from 0.7.5.
+
+0.7.6 只改变公开更新传输方式；第三方运行时、编解码器清单和权利边界与 0.7.5 一致。

@@ -45,9 +45,9 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 | Linux, Android, iOS | Not supported<br>不支持 |
 
 ## Build and compatibility
-0.7.5 build target: Apple Silicon (arm64) macOS 27.0+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The app was verified on the developer's M1 Pro with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
+0.7.6 build target: Apple Silicon (arm64) macOS 27.0+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The unchanged 0.7.5 media pipeline was verified on the developer's M1 Pro; 0.7.6 retests the public updater. The app was previously verified with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
 
-0.7.5 构建目标为 Apple Silicon Mac（arm64）macOS 27.0 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。开发机 M1 Pro 已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
+0.7.6 构建目标为 Apple Silicon Mac（arm64）macOS 27.0 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。未改变的 0.7.5 媒体链路已在 M1 Pro 实测；0.7.6 直接重测公开更新。此前已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
 
 ## Privacy and safety
 Local processing. No source material or media logs are sent to GitHub by the update checker. Internet access is used only for explicitly enabled/manually requested update checks and user-requested downloads. Originals are not silently replaced or deleted; generated output deletion is scoped; separate undo/retirement and verification rules apply.
@@ -55,7 +55,7 @@ Local processing. No source material or media logs are sent to GitHub by the upd
 素材在本机处理；更新检查不向 GitHub 发送源素材或媒体日志。联网仅用于明确启用或手动触发的更新检查和用户请求的下载。原片不会被静默替换或删除；成品删除限定范围，回退、清退及核验遵守独立规则。
  
 ## Licenses and notices
-See THIRD_PARTY_NOTICES.txt and corresponding source archives. The bundled independent FFmpeg tools are LGPL 2.1-or-later; applicable corresponding source must remain available with the downloadable package. Other components retain their own licenses. Project-owned source and documentation: MIT (Copyright (c) 2027 MAGE-64), see `LICENSE`. Third-party licenses remain separate. The MIT license is not a third-party codec patent or product authorization. The preview is not Apple Developer ID signed or notarized; macOS may reject an untrusted download. No instructions to bypass Gatekeeper are provided. The clean source and build instructions are available as source-only documentation.
+See THIRD_PARTY_NOTICES.txt and corresponding source archives. The bundled independent FFmpeg tools are LGPL 2.1-or-later; applicable corresponding source must remain available with the downloadable package. Other components retain their own licenses. Project-owned source and documentation: MIT (Copyright (c) 2027 MAGE-64), see `LICENSE`. Third-party licenses remain separate. The MIT license is not a third-party codec patent or product authorization. The release is not Apple Developer ID signed or notarized; macOS may reject an untrusted download. No instructions to bypass Gatekeeper are provided. The clean source and build instructions are available as source-only documentation.
 
 自有源码采用 MIT（2027 MAGE-64）；第三方与专利、产品授权独立。独立 FFmpeg 工具遵循 LGPL 2.1 或更高版本；安装包与对应源码及许可一同提供。安装包并未取得 Developer ID 签名或苹果公证，macOS 可能拒绝运行，不提供绕过安全机制的指引。
 
@@ -67,7 +67,7 @@ Version 0.7.5 uses macOS-provided AVFoundation, VideoToolbox or AudioToolbox dec
 
 ## 安装与安全 / Installation & security
 
-主要下载 `Shrinkroom-0.7.5-macOS-arm64.dmg`，先核 SHA-256，再双击挂载，通过正常 macOS 安全检查后将应用拖至 Applications。依赖已随应用内置。
+主要下载 `Shrinkroom-0.7.6-macOS-arm64.dmg`，先核 SHA-256，再双击挂载，通过正常 macOS 安全检查后将应用拖至 Applications。依赖已随应用内置。
 
 The primary download is the macOS arm64 DMG; verify its SHA-256, mount it, and drag the app to Applications using the normal system security workflow. First launch follows the first macOS preferred language (Chinese variants → Simplified Chinese, others → English); an existing manual language choice is retained.
 
@@ -85,3 +85,10 @@ Report the software version, system architecture, reproducible steps and sanitiz
 Qualified inputs and outputs include ordinary H.264/HEVC/ProRes 422, Sony XAVC with private metadata, dual-lens OSV with LRF, and supported RAW export. Custom resolution and rational frame rates are available only for ordinary unprotected timelines. Tests covered synthetic 23.976/25/59.94 fps and 10-bit 4:2:2 output. Real Canon CRM, Sony OCN, Sony XAVC and OSV were tested on M1 Pro. Earlier Ronin ProRes RAW native development remains supported by the same system path; a full Ronin re-encode was not repeated in 0.7.5. IMM5 AVI is not supported; ProRes 4444 and mid-stream format changes are unqualified. Unsupported inputs fail explicitly; the original is preserved.
 
 已验证普通 H.264、HEVC、ProRes 422，带私有元数据的 Sony XAVC、双路 OSV 与 LRF，以及适用的 RAW 独立导出。自定义分辨率和有理数帧率仅适用于无保护时间轴的普通素材。合成测试覆盖 23.976、25、59.94 fps 及 10-bit 4:2:2 输出；M1 Pro 实测 Canon CRM、Sony OCN、Sony XAVC、OSV。Ronin ProRes RAW 沿用此前验证的系统显影路径，未重复 0.7.5 全片编码。IMM5 AVI 不支持，ProRes 4444 与中途格式变化未获验证。遇到不支持内容明确停止并保留原片。
+
+
+## 0.7.6 public updates
+
+Public update checks now use the fixed GitHub release website and release assets, not the unauthenticated REST API. No login or token is required; only exact stable SemVer tags, exact arm64 DMG names, an unambiguous SHA-256 entry and verified bounded asset lengths qualify. The user initiates downloads and manually installs after verification. Private repository authorization remains optional and uses the previous authenticated REST flow; its prerelease switch only applies to private access. This does not bypass website restrictions or normal macOS security checks.
+
+公开检查更新改用固定 GitHub 发布网页及资产，不使用匿名 REST API。无需登录或令牌；仅接受严格稳定版本号、精确 arm64 DMG 文件名、唯一 SHA-256 摘要和经过核验的有界资产长度。下载由用户主动触发，校验后手动安装；私有仓库认证为可选，沿用已授权 REST 流程，预发布选项只适用于私库。不绕过网页限制或 macOS 安全检查。
