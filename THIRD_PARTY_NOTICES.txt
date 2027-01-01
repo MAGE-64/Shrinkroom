@@ -1,8 +1,12 @@
 缩印室 Shrinkroom 0.7.4 — 第三方组件与许可 / Third-party notices
-内部本机免费试用版 / Local preview. This document describes component licenses and current distribution boundaries; it is not a product certification or a patent license.
+内部本机免费试用版
+
+Local preview. This document describes component licenses and current distribution boundaries; it is not a product certification or a patent license.
 
 FFmpeg / FFprobe 9.0.2 — LGPL-2.1-or-later.
-独立命令行工具，内置，不与缩印室主程序链接 / Bundled standalone command-line tools, invoked as separate processes.
+独立命令行工具，内置，不与缩印室主程序链接
+
+Bundled standalone command-line tools, invoked as separate processes.
 FFmpeg copyright belongs to the FFmpeg contributors; the full applicable license, corresponding exact source archive, build configuration, reproducible build script and observed license are included in Resources/FFmpeg.
 https://ffmpeg.org/legal.html
 No restrictions are placed on the user's rights to modify or replace the LGPL tools under their licenses.

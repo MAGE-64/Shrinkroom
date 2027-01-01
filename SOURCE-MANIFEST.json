@@ -12,8 +12,8 @@
     },
     {
       "path": "INSTALL.md",
-      "bytes": 4372,
-      "sha256": "212d91eeedf9ec489f10a5932f423067ca08bd8a1a86ee8c12a0e21d69ff136d"
+      "bytes": 5623,
+      "sha256": "b597ca5a68183fa672affbc3c136a1383eb6a3708f35dfa9446dc44a15a50064"
     },
     {
       "path": "LICENSE",
@@ -22,18 +22,18 @@
     },
     {
       "path": "LICENSE-STATUS.md",
-      "bytes": 1050,
-      "sha256": "efb6da6ac1e11e309625e9a07a91035c9fa59c19f36f1b057dd3886c5aac90aa"
+      "bytes": 4675,
+      "sha256": "231d574a19ff93459b78b81f64eb5315f02fdccffab53404a8c3a9969f1a0480"
     },
     {
       "path": "PORTABLE-BUILD.md",
-      "bytes": 6243,
-      "sha256": "9937bd32eeb8a7f08d80e04dc50cb5275052a73b5f7df4aa4f153895dd791747"
+      "bytes": 6268,
+      "sha256": "2fc85bc78e96d1b6263f9921c6e2140f2b3df5e5a2450d0de559ecc73916132e"
     },
     {
       "path": "README.md",
-      "bytes": 5581,
-      "sha256": "b609e23204af6bf80c999a9aa79f226bf13e9070bcee9af8f1dc001835978890"
+      "bytes": 8959,
+      "sha256": "fde3327a9b1c338fbdb318040181d323ed103e697689831acfb0d60a919d127d"
     },
     {
       "path": "Sources/App.swift",
@@ -97,8 +97,8 @@
     },
     {
       "path": "Sources/THIRD_PARTY_NOTICES.txt",
-      "bytes": 4081,
-      "sha256": "36943fd3f5d239ad4f8f918637798442f3a76f95e850a669057436390c26f771"
+      "bytes": 4079,
+      "sha256": "523203706402d74f28154f2fe9a6e02d926d2d97cdb69d2b9b723920cfa59921"
     },
     {
       "path": "Sources/Travel.swift",
@@ -232,8 +232,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.txt",
-      "bytes": 4081,
-      "sha256": "36943fd3f5d239ad4f8f918637798442f3a76f95e850a669057436390c26f771"
+      "bytes": 4079,
+      "sha256": "523203706402d74f28154f2fe9a6e02d926d2d97cdb69d2b9b723920cfa59921"
     },
     {
       "path": "Tests/UpdaterTest.swift",
@@ -262,8 +262,8 @@
     },
     {
       "path": "build-release-ready.sh",
-      "bytes": 1695,
-      "sha256": "4c2a379afb8858a93cabd0302db5e332ae1a77681be93732fc4a6e75899e799b"
+      "bytes": 1822,
+      "sha256": "94d261b8717e22cb38da34852070cb3c19d685d837ebd0a0f09f25feb9afcd53"
     },
     {
       "path": "collect-crate-licenses.py",
