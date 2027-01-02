@@ -51,6 +51,10 @@ Each processed source directory receives one 缩印记录.json: relative source/
 
 每个实际压缩素材目录自动维护一份《缩印记录.json》：相对源/输出路径、身份、实际时间和时区、已发现未处理、跳过/失败、验收候选、替换恢复清退历史。外部变更待核；记录绝不作为自动删原片授权。exFAT可以进行已验证的记录更新及兼容的独立导出，但不支持硬链接/原子交换的媒体事务会在移动原片前安全拦截。
 
+**OSV output volume:** OSV uses a no-overwrite, hard-link-based output publication step. The tested exFAT volume rejected that primitive (ENOTSUP); OSV export to that output volume therefore stops before encoding. An OSV source on exFAT alone is not the same limitation; choose a supported APFS local output volume. This is separate from the original-replacement transaction constraints. The release did not repeat a full real OSV recompression.
+
+**OSV 输出卷：** OSV 安全发布需要不覆盖的硬链接。实际 exFAT 卷拒绝此操作（ENOTSUP），因此目标输出为该 exFAT 时会在编码前停止；源文件位于 exFAT 并非同一限制，可选择支持的本机 APFS 输出卷。原片原位替换事务限制是另一层保护。本版未重复完整真实 OSV 压缩。
+
 ## 0.7.11 Mac 转码规则 / Mac transcode rules
 
 ![缩印室 0.7.11 Mac 转码规则](docs/transcode-rules-zh.png)

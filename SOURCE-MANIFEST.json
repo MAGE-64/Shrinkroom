@@ -32,8 +32,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 27305,
-      "sha256": "6b63280470223f7db8040c5d8b8cb019473695c97202eb231f29cfa16765d235"
+      "bytes": 28103,
+      "sha256": "e941da053d13abcb6bed5199a99c21cec244fb7cd267dde17e6764ac977ecaa2"
     },
     {
       "path": "Sources/App.swift",
