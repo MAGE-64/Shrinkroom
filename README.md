@@ -20,7 +20,7 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 
 ## 0.7.8 Mac 转码规则 / Mac transcode rules
 
-![缩印室 0.7.8 Mac 转码规则](docs/transcode-rules-zh.png)
+![缩印室 0.7.8 Mac 转码规则](https://raw.githubusercontent.com/MAGE-64/Shrinkroom/8bb9a11650a33ce4fd4b07d57a45686b892fcf3f/docs/transcode-rules-zh.png)
 
 缩印室 0.7.8 Mac 转码及归档规则。
 
