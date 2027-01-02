@@ -22,9 +22,11 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 
 ![缩印室 0.7.8 Mac 转码规则](docs/transcode-rules-zh.png)
 
-缩印室 0.7.8 Mac 转码及归档规则；由 MAGE64 开发。
+缩印室 0.7.8 Mac 转码及归档规则。
 
-Shrinkroom 0.7.8 Mac conversion and archival rules; developed by MAGE64.
+Shrinkroom 0.7.8 Mac conversion and archival rules.
+
+Created by MAGE64 HLG Wong
 
 ## Scope / 功能
 - 支持多素材队列、原目录旁或逐队列输出及明确的编码参数。  

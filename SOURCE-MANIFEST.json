@@ -32,8 +32,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 17630,
-      "sha256": "4e43f335c064383f03ef9d168f34f7c7ac16b9829e2582ae63bd6102e65d1a43"
+      "bytes": 17617,
+      "sha256": "2eb282add3f37bf7498c52f21dcbbeb9ac35256b1d70456c63158b9f551ca4f3"
     },
     {
       "path": "Sources/App.swift",
@@ -362,8 +362,8 @@
     },
     {
       "path": "docs/transcode-rules-zh.png",
-      "bytes": 386579,
-      "sha256": "f68dd0053dda6a73581cb9992a9f875a99c98a8627527d188456faf432b666c3"
+      "bytes": 389893,
+      "sha256": "154bc98d2ac833ca3955874d039a8e0c87330be39fe0e4e4527e943aaab30309"
     },
     {
       "path": "rebuild-gpac.sh",
