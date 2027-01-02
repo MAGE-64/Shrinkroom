@@ -157,6 +157,11 @@ struct Product: Identifiable, Decodable {
   }
   var verified: Proof
   var warning: String?
+  var rawArchiveEligible:Bool?
+  struct RawArchiveProof:Decodable { struct Gate:Decodable {var status:String};var quality:Gate;var relink:Gate }
+  var rawArchiveProof:RawArchiveProof?
+  struct RawArchive:Decodable {var target:String}
+  var rawArchive:RawArchive?
   struct DiscardFile:Decodable {var from:String;var to:String}
   var discardFolder:String?
   var discardFolderID:[Int64]?
@@ -166,7 +171,7 @@ struct Product: Identifiable, Decodable {
   var retiredLogicalBytes: Int64?
   var observedFreeDeltaBytes: Int64?
   var heldBackupBytes: Int64 {
-    if state == "sealed" { return originalBytes ?? 0 }
+    if ["sealed","raw-sealed","raw-verified"].contains(state) { return originalBytes ?? 0 }
     if state == "restored" { return verified.output.size }
     return 0
   }
@@ -321,11 +326,13 @@ final class Studio: ObservableObject {
       "cancelled": "已取消", "discarded":"已删除成品", "ready": "待评估", "sealed": "已封回", "restored": "已恢复", "retired": "已清退",
       "conflict": "需检查", "prepare": "硬件试写", "encode": "硬件编码", "verify": "核对轨道和时间轴", "seal": "封回原路径",
       "restore": "恢复原片", "purge": "清退原片",
+      "raw-prepared":"RAW 安全暂存", "raw-sealed":"MOV 已落地 · 待重连", "raw-verified":"落地重连已验证 · RAW 可恢复", "raw-restored":"RAW 已恢复", "raw-retired":"RAW 已清退 · 不可恢复",
     ]
     let eng = [
       "done": "Ready to review", "discarded":"Generated output deleted", "ready": "Review", "seal": "Seal at original path",
       "restore": "Restore original", "purge": "Delete original backup", "retired": "Backup removed",
       "verify": "Verifying tracks", "prepare": "Testing hardware",
+      "raw-prepared":"RAW safely staged", "raw-sealed":"MOV installed · relink pending", "raw-verified":"Relink verified · RAW recoverable", "raw-restored":"RAW restored", "raw-retired":"RAW deleted · cannot restore",
     ]
     return en ? eng[s] ?? s.capitalized : zh[s] ?? s
   }
@@ -801,6 +808,21 @@ final class Studio: ObservableObject {
       }
       record("DELETED GENERATED OUTPUT "+product.candidate)
 
+    }
+  }
+  func rawArchiveAction(_ product:Product,_ op:String) {
+    guard !scoped,paused,active.isEmpty,!transaction,product.rawArchiveEligible == true else{return}
+    let msg:[String:(String,String)]=[
+      "rawArchivePrepare":("检查实际画质与独立达芬奇重连（不修改原片或正式工程）。需退出正在使用的达芬奇。","Check actual quality and an isolated Resolve relink; the source and production project remain unchanged. Close any running Resolve first."),
+      "rawArchiveSeal":("将同名合法 MOV 放进原片所在目录，RAW 原片移至同卷保护备份。不会修改正式工程，须重新链接素材。MOV 不再保留 RAW ISO、白平衡或显影控制。","Install the legitimate MOV in the original folder and move the RAW to a protected same-volume backup. Manually relink your project; RAW ISO, white balance and development controls are lost."),
+      "rawArchiveRestore":("恢复 RAW 原片原路径，保留 MOV 成品及副本。","Restore original RAW at its original path; retain the MOV and its copies."),
+      "rawArchiveVerify":("在独立达芬奇测试工程中重新链接实际落地 MOV，不修改正式工程。","Verify the installed MOV in an isolated Resolve test project, not your production project."),
+      "rawArchivePurge":("永久删除受保护的 RAW 原片，无法由本软件恢复。仅在所有使用该素材的正式工程均已备份并完成 Replace Clip（替换片段）到新 MOV，确认帧数、时间码、剪辑点、音轨、色彩及接受失去 RAW 显影控制之后，才确认清退。隔离测试工程不代替正式工程核查。","Permanently delete the protected RAW source. The app cannot recover it. Only confirm after backing up and relinking every production project using this clip via Replace Clip to the new MOV, verifying frame count, timecode, edits, audio and color, and accepting loss of RAW development controls. An isolated test does not replace production project checks.")]
+    guard let text=msg[op] else{return};let a=NSAlert();a.alertStyle=op=="rawArchivePurge" ? .critical : .warning
+    a.messageText=t("RAW 归档","RAW archival");a.informativeText=t(text.0,text.1)+"\n"+product.source+"\n"+(product.rawArchive?.target ?? URL(fileURLWithPath:product.source).deletingPathExtension().appendingPathExtension("mov").path) + (product.originalBytes.map { n in "\n"+t("RAW 原片：","RAW source: ")+bytes(n)+t("；MOV 成品：","; MOV output: ")+bytes(product.verified.output.size)+t("；变化：","; change: ")+bytes(product.verified.output.size-n)+"\n"+t("即使持平或变大，也由你决定可编辑性是否值得替换。","You decide whether editability is worthwhile, even if size is unchanged or larger.") } ?? "")
+    a.addButton(withTitle:t("取消","Cancel"));a.addButton(withTitle:op=="rawArchivePurge" ? t("已核所有正式工程，永久清退 RAW","All projects checked; permanently delete RAW") : t("确认","Confirm"));guard a.runModal() == .alertSecondButtonReturn else{return}
+    transaction=true;Bridge().call(["op":op,"id":product.id,"confirmation":op+":"+product.id]){[self] result,error in
+      transaction=false;record("\(op) \(product.source) \(error ?? "OK")");if let error {alert=error};refresh()
     }
   }
   func confirm(_ op: String) {

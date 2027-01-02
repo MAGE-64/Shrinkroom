@@ -1,3 +1,11 @@
+# 0.7.8
+- Qualified Canon CRM and Sony X-OCN → ProRes LT archival workflow: actual quality and isolated relink gates, same-volume RAW backup, genuine same-stem MOV, restore and independent deletion confirmation. No forced size-savings threshold.
+- 已核定的佳能 CRM、Sony X-OCN 的独立显影 ProRes LT 可由用户选择归档替换；真实画质、隔离重连、回退与再次确认清退。用户自行取舍尺寸收益。
+- Update current-state text: You’re on the latest available release.
+- 更新提示：当前已是可用最新发布版本。
+- File-level installation is supported; production Resolve project references remain manual.
+- 软件负责文件级替换；正式达芬奇工程素材引用需用户自行重连。
+
 # 0.7.7
 - Qualified exact AVC 10-bit 4:2:2 → hardware HEVC 10-bit 4:2:2 under Preserve and HEVC; reject forced AVC.
 - H.264 10-bit 4:2:2 自动 HEVC，强制 H.264 冲突拒绝；保留原片、私有轨道与原验收门槛。

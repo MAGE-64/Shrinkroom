@@ -113,6 +113,9 @@ class Vault:
 
     def recover(self,j):
         action=j['state']
+        if action.startswith('raw-'):
+            import raw_archive
+            with raw_archive.parent_lock(Path(j['source'])):return raw_archive.recover(self,j)
         if action=='discard_deleting':return self.finish_discard(j)
         if action=='discarding':
             folder=local(j['discardFolder'])
@@ -153,6 +156,8 @@ class Vault:
                 j=json.loads(file.read_text())
                 try: self.recover(j)
                 except (ValueError,OSError) as e: j.update(state='conflict',warning=str(e))
+                import raw_archive
+                j['rawArchiveEligible']=raw_archive.eligible(j)
                 items.append(j)
             return items
 

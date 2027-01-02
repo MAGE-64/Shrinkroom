@@ -505,6 +505,10 @@ def dispatch(base,q):
         with VolumeGuard(local(q['path']),q['output']) as guard:
             q['_volume']=guard
             return encode(base,q)
+    if op.startswith('rawArchive'):
+        import raw_archive
+        signal.signal(signal.SIGTERM,cancel)
+        return raw_archive.act(sys.modules[__name__],Vault(base),q['id'],op,q['confirmation'])
     if op=='discard': return Vault(base).discard(q['id'],q['confirmation'])
     if op in ('seal','restore','purge'):
         return Vault(base).act(q['id'],op,q['confirmation'])

@@ -576,8 +576,8 @@ struct Main: View {
       }.disabled(s.transaction || !s.active.isEmpty || !s.paused)
       Text(
         t(
-          "⌘ 多选。封回后备份一直保留，直至单独确认清退。封装变化的成品只可导出。",
-          "⌘ selects multiple items. Backups remain until separately deleted. Changed containers are export-only."
+          "⌘ 多选。普通封装变化仅导出；合格 RAW 另走显式归档验证、替换与恢复。备份保留至单独确认清退。",
+          "⌘ selects multiple items. Ordinary container changes are export-only; qualified RAW has a separate verified archive workflow. Backups remain until separately deleted."
         )
       ).foregroundStyle(.secondary)
       HStack(alignment:.top,spacing:12) {
@@ -591,7 +591,7 @@ struct Main: View {
           HStack(spacing:6) {
             if let group=p.queueName {Text(group).foregroundStyle(.secondary)}
             Text(p.preset+" · "+bytes(p.verified.output.size))
-            if !p.compatible {Text(t("仅导出","Export only")).foregroundStyle(.orange)}
+            if p.rawArchiveEligible == true {Text(t("RAW 归档：需画质与真实重连","RAW archive: quality and real relink required")).foregroundStyle(.orange)} else if !p.compatible {Text(t("仅导出","Export only")).foregroundStyle(.orange)}
           }.font(.system(size:11))
           HStack(spacing:7) {
             Button(t("打开成品","Open output")) {NSWorkspace.shared.open(URL(fileURLWithPath:p.candidate))}
@@ -601,10 +601,29 @@ struct Main: View {
               Button(t("删除生成","Delete output"),role:.destructive){s.discard(p)}.help(t("仅删除尚未封回的本条成品及随行输出，保留原片","Delete only this unsealed output and its exported companions; keep original"))
                 .disabled(s.transaction || !s.active.isEmpty || !s.paused)
             }
-            if p.state=="sealed" {
+            if ["sealed","raw-sealed","raw-verified"].contains(p.state) {
               Button(t("定位备份","Find backup")){NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath:p.backup)])}
             }
           }.controlSize(.small)
+          if !scoped && p.rawArchiveEligible == true {
+            HStack {
+              if p.state=="ready",p.rawArchiveProof == nil { Button(t("RAW 归档验证","Verify RAW archive")){s.rawArchiveAction(p,"rawArchivePrepare")} }
+              if ["ready","raw-prepared"].contains(p.state),p.rawArchiveProof != nil { Button(t("RAW 归档替换","Install archival MOV")){s.rawArchiveAction(p,"rawArchiveSeal")} }
+              if p.state=="raw-sealed" { Button(t("验证落地 MOV 重连","Verify installed MOV")){s.rawArchiveAction(p,"rawArchiveVerify")} }
+              if ["raw-sealed","raw-verified"].contains(p.state) {Button(t("恢复 RAW","Restore RAW")){s.rawArchiveAction(p,"rawArchiveRestore")} }
+              if p.state=="raw-verified" {Button(t("清退 RAW 原片","Permanently delete RAW"),role:.destructive){s.rawArchiveAction(p,"rawArchivePurge")} }
+            }.controlSize(.small).disabled(s.transaction || !s.active.isEmpty || !s.paused)
+            Text(t("缩印室负责文件级替换，不会自动替你修改达芬奇工程中的 RAW 素材引用。","Shrinkroom handles file-level replacement but does not automatically change RAW clip references in your Resolve projects.")).font(.system(size:11)).foregroundStyle(.secondary)
+            DisclosureGroup(t("如何在达芬奇中完成替换","How to replace in Resolve")) {
+              VStack(alignment:.leading,spacing:5) {
+                Text(t("1. 在缩印室完成 RAW 归档验证并确认替换。新 MOV 放在原目录、同主文件名；原 RAW 暂存在同卷备份。","1. Verify RAW archival and confirm installation in Shrinkroom. The new MOV is beside the original path with the same stem; RAW is protected on the same volume."))
+                Text(t("2. 先备份正式工程，打开正确的达芬奇工程。媒体池中找到原 RAW 片段，右键选择 Replace Clip（替换片段），指定下方实际落地的 MOV；勿把 MOV 改成 RAW 扩展名。","2. Back up and open the correct production project. Find the original RAW clip in the Media Pool, right-click Replace Clip, then choose the installed MOV shown below. Never rename MOV as RAW."))
+                Text(t("3. 检查帧数、起始时间码、剪辑点、音轨和色彩。RAW ISO、白平衡和显影控制不再可调。逐一完成所有引用该素材的正式工程；缩印室的隔离工程测试不代表已修改正式工程。","3. Check frame count, start timecode, edit points, audio and color. RAW ISO, white balance and development controls are no longer adjustable. Check every production project using the clip; Shrinkroom's isolated test does not modify any production project."))
+                Text(t("4. 全部检查通过并完成落地 MOV 验证后，才自行确认清退。若有问题，点击恢复 RAW，再在达芬奇用 Replace Clip 选择恢复后的原路径。清退后不可恢复。","4. Only choose permanent deletion after every project check and installed MOV verification passes. If anything fails, restore RAW, then use Replace Clip to select the restored original path. Deletion cannot be undone."))
+              }.font(.system(size:11)).textSelection(.enabled)
+            }
+            if let target=p.rawArchive?.target {Text(t("正式落地：","Installed target: ")+target).font(.system(size:11)).foregroundStyle(.secondary);if ["raw-sealed","raw-verified","raw-retired"].contains(p.state) {Button(t("打开落地 MOV","Open installed MOV")) {NSWorkspace.shared.open(URL(fileURLWithPath:target))}.controlSize(.small)}}
+          }
           Text(p.source + "\n→ " + p.candidate).font(.system(size:11)).foregroundStyle(.secondary)
           if let original = p.originalBytes {
             Text(t("原视频 ", "Original media ") + bytes(original) + " · " + t("成品差额 ", "Potential saving ") + bytes(original - p.verified.output.size) + " · LRF " + bytes(p.verified.output.lrfBytes ?? 0) + " · " + t("事务副本 ", "Transaction copy ") + bytes(p.heldBackupBytes)).font(.system(size:11)).monospacedDigit()
@@ -720,7 +739,7 @@ struct Main: View {
               Image(systemName: installed ? "checkmark.circle" : "exclamationmark.circle").foregroundStyle(installed ? Color.green : Color.orange)
               Text(installed ? t("已检测到本机达芬奇及其接口（不代表所有格式已验收）", "Local Resolve and interface detected (not all formats verified)") : t("未检测到所需达芬奇及接口，相关 RAW 将暂停并提示", "Required Resolve/interface not detected; dependent RAW jobs will be held."))
             }.font(.system(size:13))
-            Text(t("缩印室不内置达芬奇的专有解码器。相关格式、版本和许可取决于本机安装。使用中的达芬奇不会被强制退出。输出视频仍使用 VideoToolbox 硬件编码，原始 RAW 不替换。", "Shrinkroom does not bundle Resolve's proprietary decoders. Format support depends on the installed version and license. An active Resolve session is never forcibly closed. Output is hardware-encoded with VideoToolbox; original RAW is never replaced.")).font(.system(size:11)).foregroundStyle(.secondary)
+            Text(t("缩印室不内置达芬奇的专有解码器。相关格式、版本和许可取决于本机安装。使用中的达芬奇不会被强制退出。输出视频仍使用 VideoToolbox 硬件编码。RAW 默认仅导出；合格 RAW 可经独立验证与明确确认归档替换。", "Shrinkroom does not bundle Resolve's proprietary decoders. Format support depends on the installed version and license. An active Resolve session is never forcibly closed. Output is hardware-encoded with VideoToolbox; original RAW is never replaced.")).font(.system(size:11)).foregroundStyle(.secondary)
           }.frame(maxWidth: .infinity, alignment: .leading).panel()
         }.frame(maxWidth:.infinity,alignment:.topLeading).reportSettingsHeight("left")
         VStack(alignment:.leading, spacing:UIGrid.section) {
@@ -768,7 +787,7 @@ struct Main: View {
 @main struct ArchiveStudio: App {
   @StateObject var studio = Studio()
   var body: some Scene {
-    Window("缩印室 · Shrinkroom 0.7.7", id: "studio") {
+    Window("缩印室 · Shrinkroom 0.7.8", id: "studio") {
       Main(s: studio)
         .preferredColorScheme(studio.library.appearance == "dark" ? .dark : studio.library.appearance == "light" ? .light : nil)
         .onAppear {
@@ -776,7 +795,7 @@ struct Main: View {
           if !scoped && !demo && !pipeMode {studio.updates.checkIfDue()}
           if demo && CommandLine.arguments.contains("--compact-test") {
             DispatchQueue.main.async {
-              if let w=NSApp.windows.first(where:{$0.title.contains("0.7.7")}) {
+              if let w=NSApp.windows.first(where:{$0.title.contains("0.7.8")}) {
                 w.setContentSize(NSSize(width:1030,height:670));w.center()
               }
             }

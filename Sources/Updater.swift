@@ -418,7 +418,7 @@ final class UpdateService:ObservableObject {
     guard let outcome else{return english ? "No update check yet":"尚未检查更新"}
     switch outcome {
     case .noPublishedRelease:return english ? "No eligible published release":"没有符合条件的已发布版本"
-    case .current:return english ? "Current eligible release":"当前已是可用发布版本"
+    case .current:return english ? "You’re on the latest available release":"当前已是可用最新发布版本"
     case .available(let tag):return english ? "New release: "+tag:"发现新版本："+tag
     case .privateOrMissing:return english ? "Repository is private, missing or not accessible; check authorization":"仓库私有、不存在或无访问权限，请检查授权"
     case .unauthorized:return english ? "GitHub authorization invalid or expired":"GitHub 授权无效或过期"

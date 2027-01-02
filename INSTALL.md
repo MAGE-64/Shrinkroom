@@ -20,14 +20,14 @@
 > 官方源码仓库  
 > Official source repository: https://github.com/MAGE-64/Shrinkroom
 
-> 适用于0.7.7 GitHub 免费发行包。
+> 适用于0.7.8 GitHub 免费发行包。
  
 ## 关于直接安装（侧载）
 缩印室的 GitHub 发行包通过 Mac App Store 之外的渠道分发，由用户自行选择下载、验证及安装。此版本使用本地 ad-hoc 签名做完整性校验，**没有 Apple Developer ID 签名、未经过苹果公证、未获得苹果对该安装包的认证**。这不是 Apple 对安装或任何编解码专利作出的许可。macOS Gatekeeper 和系统安全判断保持原样；不同系统版本及下载来源可能显示警告或拒绝启动。本项目不要求关闭 Gatekeeper、修改安全策略、签入管理员密码、执行来历不明脚本或绕过系统提示。无法正常通过系统检查时，可选择暂不安装，或者在公开源码可用后自己审阅、构建。
 
 ## 下载后的检查（适用 0.7.6 正式发布）
 
-优先下载 `Shrinkroom-0.7.7-macOS-arm64.dmg`，核对 `SHA256SUMS.txt`。双击挂载只读磁盘映像，将应用拖到同一卷上的 Applications 链接后弹出磁盘映像；也可复制到自己允许的位置。不要求安装其他运行依赖。
+优先下载 `Shrinkroom-0.7.8-macOS-arm64.dmg`，核对 `SHA256SUMS.txt`。双击挂载只读磁盘映像，将应用复制到 Mac 的 Applications 文件夹后弹出磁盘映像；也可复制到自己允许的位置。不要求安装其他运行依赖。
 
 Preferred package: verify SHA-256, mount DMG, drag app to Applications and eject the disk image. Do not bypass Gatekeeper.
 

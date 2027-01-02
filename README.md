@@ -18,6 +18,14 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 >
 > 1.0 之前的开发正式版本；安装器及对应第三方源码通过 GitHub Releases 下载。
 
+## 0.7.8 Mac 转码规则 / Mac transcode rules
+
+![缩印室 0.7.8 Mac 转码规则](docs/transcode-rules-zh.png)
+
+缩印室 0.7.8 Mac 转码及归档规则；由 MAGE64 开发。
+
+Shrinkroom 0.7.8 Mac conversion and archival rules; developed by MAGE64.
+
 ## Scope / 功能
 - 支持多素材队列、原目录旁或逐队列输出及明确的编码参数。  
   Multiple media queues; source-adjacent or per-queue output, explicit encoding settings.
@@ -25,8 +33,8 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
   Apple VideoToolbox hardware encoding only; no software video encoding fallback. Real capability detection.
 - 默认保持源 H.264 或 H.265 编码，可显式选择统一格式。支持经验证的 OSV 原生回封及附属文件保留。  
   Preserve source H.264/H.265 by default; optional explicit format policy. Selected supported OSV native repack and companion-file preservation.
-- 归档前检查并比较原片与成品；RAW 独立导出，不替换原始 RAW。  
-  Review outputs and compare to originals before any archival action; RAW export is independent and never substitutes for original RAW.
+- 归档前检查并比较原片与成品；RAW 默认独立导出；已单独实证的 Canon CRM / Sony X-OCN 经新归档验收与独立确认可选择替换。<br>
+  Review outputs and compare to originals before any archival action; RAW defaults to independent export; qualified Canon CRM and Sony X-OCN may enter separately validated, explicitly confirmed archival replacement.
 - 支持 CLI 及限定目录本地 MCP；监控目录仅在 CLI 中提供。  
   CLI and scoped local MCP access; directory watch remains CLI-only.
 - 本机候选内置必需运行依赖。部分 RAW 流程要求用户另行合法安装 DaVinci Resolve，不复制达芬奇及其专有编解码器。  
@@ -45,9 +53,9 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 | Linux, Android, iOS | Not supported<br>不支持 |
 
 ## Build and compatibility
-0.7.7 build target: Apple Silicon (arm64) macOS 27.0+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The unchanged 0.7.5 media pipeline was verified on the developer's M1 Pro; 0.7.6 retests the public updater. The app was previously verified with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
+0.7.8 build target: Apple Silicon (arm64) macOS 27.0+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The unchanged 0.7.5 media pipeline was verified on the developer's M1 Pro; 0.7.6 retests the public updater. The app was previously verified with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
 
-0.7.7 构建目标为 Apple Silicon Mac（arm64）macOS 27.0 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。未改变的 0.7.5 媒体链路已在 M1 Pro 实测；0.7.6 直接重测公开更新。此前已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
+0.7.8 构建目标为 Apple Silicon Mac（arm64）macOS 27.0 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。未改变的 0.7.5 媒体链路已在 M1 Pro 实测；0.7.6 直接重测公开更新。此前已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
 
 ## Privacy and safety
 Local processing. No source material or media logs are sent to GitHub by the update checker. Internet access is used only for explicitly enabled/manually requested update checks and user-requested downloads. Originals are not silently replaced or deleted; generated output deletion is scoped; separate undo/retirement and verification rules apply.
@@ -104,3 +112,23 @@ For qualified ordinary AVC `yuv422p10le` (including Canon and qualified Sony XAV
 0.7.7 reuses the byte-identical FFmpeg, GPAC, OSV2MKV and Python runtime and license notices from 0.7.6. The unchanged corresponding source/license archive remains available at [Shrinkroom-0.7.6-ThirdParty-Source-and-Licenses.zip](https://github.com/MAGE-64/Shrinkroom/releases/download/v0.7.6/Shrinkroom-0.7.6-ThirdParty-Source-and-Licenses.zip), SHA-256 `d4316874c0b2f61a70d1dc58ab237efbb5ba27371feb14671ab02a6fd67e39c9`. This is the same existing asset, not a newly uploaded 0.7.7 archive. The rights and licensing statements in LICENSE-STATUS.md, PORTABLE-BUILD.md and THIRD_PARTY_NOTICES.txt are unchanged.
 
 0.7.7 的 FFmpeg、GPAC、OSV2MKV、Python 与许可证说明已核对，与 0.7.6 逐文件字节及链接一致；对应源码及许可证继续由上述 0.7.6 同一公开资产提供。SHA-256 如上，不重复上传。权利边界不变。
+
+## 0.7.8 · RAW archival replacement / RAW 归档替换
+
+RAW conversion remains export-only until the separate qualified, explicitly confirmed archival workflow passes decoded quality and isolated Resolve actual path replacement tests. Eligible RAW may be moved to a same-volume protected backup; a legitimate MOV is installed at the same stem in the original folder. Production project relinking is manual; RAW ISO/white balance/development controls are not retained. A separate post-install relink and irreversible confirmation are mandatory before protected RAW deletion. Unknown or unsupported formats, same-extension RAW and failed evidence remain export-only. No automatic original deletion.
+
+RAW 默认仅独立导出。仅符合专门资格、画质验证和真实隔离达芬奇重连后，才可由用户明确确认归档替换；原 RAW 同卷保护备份、原目录同名合法 MOV，正式工程须手动重新链接。RAW ISO、白平衡、显影控制无法保留。落地后须再次真实重连验收及单独不可逆确认方可清退。0.7.8 正式转码规则图见本文上方。
+
+RAW archival eligibility has no forced size-reduction or target bitrate threshold. Even equal/larger qualified ProRes MOV may be explicitly chosen for editing convenience after all technical, quality and actual relink gates pass. Source/output sizes and difference are shown before the user decides. Ordinary video low-bitrate protection is unchanged.
+
+RAW 归档替换不强制要求体积缩小或码率收益。只要资格、技术画质和实际重连验收均通过，即使 ProRes 成品与 RAW 一样大或更大，用户仍可以为易剪辑性选择替换；确认前显示原片与成品大小、差额。普通视频低码率保护不变。
+
+
+Shrinkroom handles file-level replacement, not RAW references in your production Resolve projects. Expand “How to replace in Resolve” in the app for the instructions. Production Resolve workflow: back up and open each relevant project; find the original RAW in the Media Pool, select Replace Clip and choose the installed legitimate MOV; check frame count/start timecode, edit points, audio and color. An isolated test does not change any production project. Only confirm permanent RAW retirement after checking every relevant project and the installed-output test. If problems arise, restore RAW in Shrinkroom then Replace Clip back to the restored original.
+
+缩印室负责文件级替换，不会自动修改正式达芬奇工程中的 RAW 素材引用。软件内可展开「如何在达芬奇中完成替换」。正式达芬奇工程操作：先备份并打开正确工程；在媒体池中找到原 RAW，右键 Replace Clip（替换片段）并选择实际落地的合法 MOV；核查帧数、起始时间码、剪辑点、音轨、色彩。隔离重连验收不修改正式工程。所有相关正式工程及落地验证通过后才主动确认清退；若有问题，先在缩印室恢复 RAW，再用 Replace Clip 指回恢复后的原路径。
+
+
+0.7.8 uses the same byte-identical FFmpeg, GPAC, OSV2MKV and Python runtime (851 manifest entries) and license notices as 0.7.7; the corresponding third-party source and licenses remain the unchanged 0.7.6 release asset linked above. The new project-owned RawArchiveFrameProbe source is included in this repository.
+
+0.7.8 第三方运行时及许可证和 0.7.7 逐项一致（851 项记录）；第三方对应源码及许可证沿用上方已公开的 0.7.6 资产。新增 RawArchiveFrameProbe 属项目自有源码，已包含在本仓库。
