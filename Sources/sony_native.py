@@ -63,10 +63,13 @@ def pcm_proof(api,path,stream):
     require(n==int(stream['nb_frames'])*4 and start==0 and end==int(stream['duration_ts']),'PCM sample count mismatch')
     return [n,h.hexdigest(),str(start*tb),str(end*tb)]
 
-def encode(api,base,q,src,d,old,c,xmlBefore,started):
+def encode(api,base,q,src,d,old,c,xmlBefore,started,policy_receipt=None):
     v,au,rt=d['streams'];pixel=c['pixel'] or v['pix_fmt'];fps=F(v['avg_frame_rate']);policy=q.get('codecPolicy','preserve')
     sony_guard.qualify(d)
-    require(policy=='hevc' and c['codec']=='hevc','Sony HOLD · 10-bit 4:2:2 requires explicit HEVC policy / 请显式选择统一 HEVC，成品仅导出')
+    from source_codec_policy import requires_hevc
+    eligible=requires_hevc(v.get('codec_name'),v.get('pix_fmt'))
+    require((policy=='hevc' or (policy=='preserve' and eligible and policy_receipt is not None)) and c['codec']=='hevc','Sony HOLD · 10-bit 4:2:2 requires HEVC / 请使用 HEVC，成品仅导出')
+    require(not eligible or pixel=='yuv422p10le','Sony HOLD · 10-bit 4:2:2 must be preserved')
     proof=sony_guard.structure(src)
     require(Path(MP4BOX).is_file(),'Sony metadata workflow requires GPAC MP4Box')
     require(recognized(src,d) and all(not c[k] for k in ('size','fps')) and c['container'] in ('','mp4') and pixel==v['pix_fmt'] and c['codec'] in ('hevc','h264'),'Sony RTMD: preserve geometry, FPS, bit depth, chroma and MP4')
@@ -79,6 +82,8 @@ def encode(api,base,q,src,d,old,c,xmlBefore,started):
     target=max(old[2],int(float(d['format']['duration'])*float(c['rate'])*125000))
     require(shutil.disk_usage(out).free>old[2]*3+target*4+128*1024**2,'Insufficient space for Sony rewrap')
     folder=out/('Archive-'+time.strftime('%Y%m%d-%H%M%S')+'-'+os.urandom(5).hex());folder.mkdir(mode=0o700)
+    if policy_receipt:
+        with (folder/'codec-policy.json').open('x') as f:json.dump(policy_receipt,f,ensure_ascii=False)
     api.send(stage='prepare',folder=str(folder));api.trial(folder,c['codec'],pixel,c,'%dx%d'%(v['width'],v['height']),str(fps),'mp4')
     enc=folder/'encoded-video.MP4';nv=folder/'nonvideo.MP4';mid=folder/'candidate-no-ref.MP4';ref=folder/'candidate-ref.MP4';dst=folder/src.name
     args=[api.FF,'-hide_banner','-nostdin','-v','warning','-n','-progress','pipe:1','-protocol_whitelist','file','-i',str(src),'-map','0:v:0','-an','-sn','-dn','-map_metadata','-1','-map_chapters','-1',*api.codecargs(c['codec'],pixel,c),'-video_track_timescale',str(F(v['time_base']).denominator),'-write_tmcd','0','-brand','XAVC','-fps_mode','passthrough']
@@ -87,9 +92,9 @@ def encode(api,base,q,src,d,old,c,xmlBefore,started):
     if c['codec']=='h264' and v.get('color_range') in ('tv','pc'):args+=['-bsf:v','h264_metadata=video_full_range_flag='+('1' if v['color_range']=='pc' else '0')]
     args=api.system_command(src,v,c,folder,enc,old,sony=True);api.send(stage='encode',progress=0,speed=0);run_video(api,args,folder,float(d['format']['duration']),fps)
     api.send(stage='verify',progress=.9);run(api,[MP4BOX,'-keep-utc','-rem','1','-out',str(nv),str(src)],folder,'sony-rem.log');run(api,[MP4BOX,'-keep-utc','-add',str(enc)+'#video:ID=1:tkidx=1','-out',str(mid),str(nv)],folder,'sony-add.log');run(api,[MP4BOX,'-keep-utc','-ref','3:cdsc:1','-out',str(ref),str(mid)],folder,'sony-ref.log')
-    return finalize(api,base,q,src,d,old,c,xmlBefore,started,ref,dst,before,proof)
+    return finalize(api,base,q,src,d,old,c,xmlBefore,started,ref,dst,before,proof,policy_receipt)
 
-def finalize(api,base,q,src,d,old,c,xmlBefore,started,ref,dst,before,proof):
+def finalize(api,base,q,src,d,old,c,xmlBefore,started,ref,dst,before,proof,policy_receipt=None):
     folder=dst.parent;v,au,rt=d['streams'];pixel=v['pix_fmt'];fps=F(v['avg_frame_rate'])
     sa,ta=restore_meta(src,ref,dst);require(top_proof(dst)==before,'Sony top metadata mismatch');diff=[k for k in set(sa)|set(ta) if sa.get(k)!=ta.get(k) and k.startswith(('track2/','track3/','top/'))];require(not diff,'Sony private/nonvideo atoms changed: '+repr(diff))
     result=api.info(dst);require(recognized(dst,result),'Sony output track structure mismatch');vv,aa,rr=result['streams']
@@ -114,6 +119,7 @@ def finalize(api,base,q,src,d,old,c,xmlBefore,started,ref,dst,before,proof):
     xml=sidecar.export_xml(src,dst,xmlBefore);require(stamp(src)==old,'Sony original changed')
     verified=dict(exportOnly=True,sonyHeaders=proof,packets=x,camd=[],sonyPrivate=before,sonyPCM=pcm,output=api.describe(dst,result),xml=xml,encodingAndMuxSeconds=time.monotonic()-started,throughVerificationSeconds=time.monotonic()-started)
     verified['output']['protection']='Sony XAVC · 仅导出 / Export only'
+    if policy_receipt:verified['codecPolicyReceipt']=policy_receipt
     with dst.open('rb') as f:os.fsync(f.fileno())
     q["_volume"].check()
     syncdir(folder);signal.signal(signal.SIGTERM,signal.SIG_IGN);j=Vault(base).register(src,dst,old,verified,c['name'],binding,q.get('queueName'))

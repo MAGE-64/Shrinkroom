@@ -45,9 +45,9 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 | Linux, Android, iOS | Not supported<br>不支持 |
 
 ## Build and compatibility
-0.7.6 build target: Apple Silicon (arm64) macOS 27.0+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The unchanged 0.7.5 media pipeline was verified on the developer's M1 Pro; 0.7.6 retests the public updater. The app was previously verified with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
+0.7.7 build target: Apple Silicon (arm64) macOS 27.0+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The unchanged 0.7.5 media pipeline was verified on the developer's M1 Pro; 0.7.6 retests the public updater. The app was previously verified with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
 
-0.7.6 构建目标为 Apple Silicon Mac（arm64）macOS 27.0 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。未改变的 0.7.5 媒体链路已在 M1 Pro 实测；0.7.6 直接重测公开更新。此前已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
+0.7.7 构建目标为 Apple Silicon Mac（arm64）macOS 27.0 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。未改变的 0.7.5 媒体链路已在 M1 Pro 实测；0.7.6 直接重测公开更新。此前已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
 
 ## Privacy and safety
 Local processing. No source material or media logs are sent to GitHub by the update checker. Internet access is used only for explicitly enabled/manually requested update checks and user-requested downloads. Originals are not silently replaced or deleted; generated output deletion is scoped; separate undo/retirement and verification rules apply.
@@ -67,7 +67,7 @@ Version 0.7.5 uses macOS-provided AVFoundation, VideoToolbox or AudioToolbox dec
 
 ## 安装与安全 / Installation & security
 
-主要下载 `Shrinkroom-0.7.6-macOS-arm64.dmg`，先核 SHA-256，再双击挂载，通过正常 macOS 安全检查后将应用拖至 Applications。依赖已随应用内置。
+主要下载 `Shrinkroom-0.7.7-macOS-arm64.dmg`，先核 SHA-256，再双击挂载，通过正常 macOS 安全检查后将应用拖至 Applications。依赖已随应用内置。
 
 The primary download is the macOS arm64 DMG; verify its SHA-256, mount it, and drag the app to Applications using the normal system security workflow. First launch follows the first macOS preferred language (Chinese variants → Simplified Chinese, others → English); an existing manual language choice is retained.
 
@@ -92,3 +92,15 @@ Qualified inputs and outputs include ordinary H.264/HEVC/ProRes 422, Sony XAVC w
 Public update checks now use the fixed GitHub release website and release assets, not the unauthenticated REST API. No login or token is required; only exact stable SemVer tags, exact arm64 DMG names, an unambiguous SHA-256 entry and verified bounded asset lengths qualify. The user initiates downloads and manually installs after verification. Private repository authorization remains optional and uses the previous authenticated REST flow; its prerelease switch only applies to private access. This does not bypass website restrictions or normal macOS security checks.
 
 公开检查更新改用固定 GitHub 发布网页及资产，不使用匿名 REST API。无需登录或令牌；仅接受严格稳定版本号、精确 arm64 DMG 文件名、唯一 SHA-256 摘要和经过核验的有界资产长度。下载由用户主动触发，校验后手动安装；私有仓库认证为可选，沿用已授权 REST 流程，预发布选项只适用于私库。不绕过网页限制或 macOS 安全检查。
+
+## 0.7.7 · AVC 10-bit 4:2:2 policy / H.264 10-bit 4:2:2 覆盖规则
+
+For qualified ordinary AVC `yuv422p10le` (including Canon and qualified Sony XAVC/RTMD), Preserve and All HEVC both use hardware HEVC `yuv422p10le` without reducing bit depth or chroma. All H.264 conflicts fail before rendering; other existing source policies, safety gates, qualified geometry/timecode, color, audio and private tracks remain unchanged. System decoding and hardware-only VideoToolbox output are unchanged. 0.7.7 reuses the validated 0.7.6 third-party runtime.
+
+已验证普通 H.264 `yuv422p10le`（包括佳能及符合原有资格的 Sony XAVC/RTMD）：保持源编码或统一 HEVC 均自动采用硬件 HEVC `yuv422p10le`，不降低位深、色度；强制 H.264 则在渲染前拒绝。其他素材原策略和原有低码率、时间码、色彩、音轨、私有元数据等保护门槛不变，仍使用系统解码和 VideoToolbox 硬件编码。0.7.7 复用 0.7.6 已验证第三方运行时。
+
+### Corresponding third-party source / 第三方对应源码
+
+0.7.7 reuses the byte-identical FFmpeg, GPAC, OSV2MKV and Python runtime and license notices from 0.7.6. The unchanged corresponding source/license archive remains available at [Shrinkroom-0.7.6-ThirdParty-Source-and-Licenses.zip](https://github.com/MAGE-64/Shrinkroom/releases/download/v0.7.6/Shrinkroom-0.7.6-ThirdParty-Source-and-Licenses.zip), SHA-256 `d4316874c0b2f61a70d1dc58ab237efbb5ba27371feb14671ab02a6fd67e39c9`. This is the same existing asset, not a newly uploaded 0.7.7 archive. The rights and licensing statements in LICENSE-STATUS.md, PORTABLE-BUILD.md and THIRD_PARTY_NOTICES.txt are unchanged.
+
+0.7.7 的 FFmpeg、GPAC、OSV2MKV、Python 与许可证说明已核对，与 0.7.6 逐文件字节及链接一致；对应源码及许可证继续由上述 0.7.6 同一公开资产提供。SHA-256 如上，不重复上传。权利边界不变。

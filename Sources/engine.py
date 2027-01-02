@@ -8,6 +8,7 @@ from vault import Vault, local, regular, stamp, identity, require, syncdir
 
 import sidecar
 import sony_native
+from source_codec_policy import effective_preset,requires_hevc,MESSAGE
 TOOLS=Path(__file__).resolve().parent/'FFmpeg'
 FF=str(TOOLS/'ffmpeg')
 FP=str(TOOLS/'ffprobe')
@@ -69,7 +70,7 @@ def protection(p,d):
             sony_native.sony_guard.qualify(d)
             sony_native.sony_guard.structure(p)
         except Exception as e:return 'HOLD · Sony '+str(e)[:160]
-        return 'Sony XAVC · 仅独立导出，须显式选择 HEVC / Export only, select HEVC'
+        return ('Sony XAVC · 仅独立导出，H.264 10-bit 4:2:2 自动 HEVC / Export only, auto HEVC 10-bit 4:2:2' if requires_hevc(d['streams'][0].get('codec_name'),d['streams'][0].get('pix_fmt')) else 'Sony XAVC · 仅独立导出，须显式选择 HEVC / Export only, select HEVC')
     signals=' '.join([p.stem,*map(str,tags.values()),*(str(v) for t in d['streams'] for v in t.get('tags',{}).values())]).lower()
     if codecs.intersection({'djmd','dbgi','gpmd'}) or any(t in signals for t in ('dji','osmo','pocket','gopro','action cam')):
         return 'HOLD · 运动相机私有数据未验证 / Unverified camera metadata'
@@ -380,17 +381,16 @@ def encode(base,q):
     require(not c['size'] or c.get('custom') is True,'只允许开启自定义后缩放 / Enable custom processing before resizing')
     v=maintracks(d)[0]
     policy=q.get('codecPolicy','preserve')
-    require(policy in ('preserve','h264','hevc'),'Invalid queue codec policy')
-    if not osv and v.get('codec_name') in ('h264','hevc'):
-        target=v.get('codec_name') if policy=='preserve' else policy
-        require(c.get('codec')==target,'编码器不符合队列编码策略 / Codec must match queue codec policy')
+    c,policy_receipt=effective_preset(v.get('codec_name'),v.get('pix_fmt'),policy,c,ordinary=not osv)
+    if policy_receipt:
+        send(stage='policy',codecPolicyNotice=MESSAGE,codecPolicyReceipt=policy_receipt)
     if c['fps'] or c['size']:
         require(c.get('custom') is True and not sony and not osv and not any(s.get('codec_tag_string') in ('tmcd','rtmd','djmd','dbgi','gpmd') or 'timecode' in s.get('tags',{}) for s in d['streams']),'自定义尺寸或帧率与受保护轨道冲突 / Protected geometry or timeline')
     if not c['custom']:
         require(osv or (summary['bitrate']>c['rate'] and v.get('pix_fmt') in FORMATS['hevc']
                 and v['codec_name'] in ('hevc','h264','prores')),
                 '低码率或特殊素材，请明确选自定义 / Select Custom for low bitrate or special inputs')
-    if sony:return sony_native.encode(sys.modules[__name__],base,q,src,d,old,c,xmlBefore,started)
+    if sony:return sony_native.encode(sys.modules[__name__],base,q,src,d,old,c,xmlBefore,started,policy_receipt)
     out=local(q['output'])
     require(out.is_dir(),'请选择输出目录 / Choose an output directory')
     estimate=summary['seconds']*c['rate']*125000*(2 if osv else 1)
@@ -419,6 +419,7 @@ def encode(base,q):
     start=time.monotonic()
     hardware=not osv
     with (folder/'encode.log').open('x') as log:
+        if policy_receipt:log.write('CODEC_POLICY '+json.dumps(policy_receipt,ensure_ascii=False)+'\n')
         log.write(repr(cmd)+'\n')
         log.write('START '+str(time.time())+'\n')
         log.flush()
@@ -459,6 +460,7 @@ def encode(base,q):
     if osv:verified['lrf']=pairInfo
     else:verified['xml']=xmlInfo
     verified['retimed']=bool(c['fps'])
+    if policy_receipt:verified['codecPolicyReceipt']=policy_receipt
     if c['codec']=='prores' and c.get('proresProfile')=='lt':
         outprobe=info(dst);require(maintracks(outprobe)[0].get('codec_tag_string')=='apcs', 'ProRes LT profile verification failed')
     verified.update(encodingAndMuxSeconds=encodeElapsed,throughVerificationSeconds=time.monotonic()-started)

@@ -21,7 +21,7 @@ struct WorkflowGuide: View {
         HStack(alignment:.top,spacing:12) {
           step("01","film.stack",t("添加素材队列","Add media queue"),t("按相机或项目建立队列，添加视频。LRF、XML 跟随主片。","Create queues by camera or project. Add video; LRF/XML follow the clip."),0)
           Image(systemName:"arrow.right").foregroundStyle(.secondary).padding(.top,50)
-          step("02","slider.horizontal.3",t("设置压缩参数","Set encode settings"),t("选择预设，检查源尺寸与目标码率。默认保持原始尺寸，确认后点击“开始压缩”。","Choose a preset and check source size and target bitrate. No scaling by default."),5)
+          step("02","slider.horizontal.3",t("设置压缩参数","Set encode settings"),t("选择预设，检查源尺寸与目标码率。H.264 10-bit 4:2:2 自动使用 H.265 10-bit 4:2:2，默认保持原始尺寸。","Choose a preset; H.264 10-bit 4:2:2 uses H.265 10-bit 4:2:2, retaining source dimensions by default."),5)
           Image(systemName:"arrow.right").foregroundStyle(.secondary).padding(.top,50)
           step("03","play.fill",t("开始压缩","Start encoding"),t("点击开始压缩当前队列，底部查看总进度和当前片段进度。","Start the selected queue and follow both progress bars."),5)
           Image(systemName:"arrow.right").foregroundStyle(.secondary).padding(.top,50)

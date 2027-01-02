@@ -23,10 +23,11 @@ struct Editor: View {
   var osv: Bool
   var source: String
   var sourceCodec: String = ""
+  var requires422HEVC=false
   var locked=false
   var wide=false
   var t: (String, String) -> String { s.t }
-  var options: [Cap] { s.caps.filter { $0.codec == p.codec } }
+  var options: [Cap] { s.caps.filter { $0.codec == p.codec && (!requires422HEVC || $0.pixel == SourceCodecPolicy.requiredPixel) } }
   var cap: Cap? {
     options.first { $0.pixel == (p.pixel.isEmpty ? source : p.pixel) }
       ?? (source.isEmpty ? options.first : nil)
@@ -235,7 +236,7 @@ struct Main: View {
               ParameterOption(t("统一输出 H.264","All H.264")){s.setCodecPolicy("h264")}
             }.frame(maxWidth:.infinity,alignment:.leading)
               .disabled(scoped || !s.active.isEmpty || !s.paused || s.transaction)
-            Text(t("适用于普通 H.264、H.265 素材，OSV 保持原生格式","For ordinary H.264 and H.265 media; OSV stays native"))
+            Text(t("普通 H.264 10-bit 4:2:2 自动输出 H.265 10-bit 4:2:2；强制 H.264 冲突则拒绝。OSV 保持原生格式。","Ordinary H.264 10-bit 4:2:2 uses H.265 10-bit 4:2:2; forced H.264 conflicts are rejected. OSV stays native."))
               .font(.system(size:11)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
           }
           Button { s.choose() } label: {
@@ -346,9 +347,13 @@ struct Main: View {
         VStack(alignment:.leading,spacing:UIGrid.section) {
           if let i=s.index {
             let j=s.library.jobs[i]
+            if !j.osv, let m=j.media, SourceCodecPolicy.requiresHEVC(m.videoCodec,m.pixel) {
+              let conflict=SourceCodecPolicy.conflict(m.videoCodec,m.pixel,s.codecPolicy(j.queueID ?? "default"),j.preset.pixel)
+              Label(conflict == "H264_CONFLICT" ? t("强制 H.264 冲突：请选择保持或 H.265。","Forced H.264 conflicts: select Preserve or H.265.") : conflict == "PIXEL_CONFLICT" ? t("输出必须保持 10-bit 4:2:2。","Output must stay 10-bit 4:2:2.") : t("特殊规则：H.264 10-bit 4:2:2 → H.265 10-bit 4:2:2，保留位深和色度。","Special rule: H.264 10-bit 4:2:2 → H.265 10-bit 4:2:2, retaining depth and chroma."),systemImage:conflict == nil ? "checkmark.shield" : "exclamationmark.triangle").font(.system(size:13,weight:.semibold)).foregroundStyle(conflict == nil ? Color.secondary : Color.orange)
+            }
             Editor(s:s,p:Binding(get:{s.library.jobs.first{$0.id==j.id}?.preset ?? j.preset},set:{v in
               if let n=s.library.jobs.firstIndex(where:{$0.id==j.id}) { s.library.jobs[n].preset=j.osv ? v : s.sourceCodecPreset(v,s.library.jobs[n].media,queueID:j.queueID); s.save() }
-            }),osv:j.osv,source:j.media?.pixel ?? "",sourceCodec:j.osv ? "" : s.forcedCodec(j.media,j.queueID ?? "default"),locked:!(j.media?.protection ?? "").isEmpty || !(j.media?.rawKind ?? "").isEmpty,wide:true).id(j.id).disabled(["running","done","inspect"].contains(j.status)).panel()
+            }),osv:j.osv,source:j.media?.pixel ?? "",sourceCodec:j.osv ? "" : s.forcedCodec(j.media,j.queueID ?? "default"),requires422HEVC:!j.osv && (j.media.map{SourceCodecPolicy.requiresHEVC($0.videoCodec,$0.pixel)} ?? false),locked:!(j.media?.protection ?? "").isEmpty || !(j.media?.rawKind ?? "").isEmpty,wide:true).id(j.id).disabled(["running","done","inspect"].contains(j.status)).panel()
           } else {
             VStack(alignment:.leading,spacing:UIGrid.group) {
               Text(t("默认预设", "Default preset")).font(.system(size:13,weight:.semibold))
@@ -763,7 +768,7 @@ struct Main: View {
 @main struct ArchiveStudio: App {
   @StateObject var studio = Studio()
   var body: some Scene {
-    Window("缩印室 · Shrinkroom 0.7.6", id: "studio") {
+    Window("缩印室 · Shrinkroom 0.7.7", id: "studio") {
       Main(s: studio)
         .preferredColorScheme(studio.library.appearance == "dark" ? .dark : studio.library.appearance == "light" ? .light : nil)
         .onAppear {
@@ -771,7 +776,7 @@ struct Main: View {
           if !scoped && !demo && !pipeMode {studio.updates.checkIfDue()}
           if demo && CommandLine.arguments.contains("--compact-test") {
             DispatchQueue.main.async {
-              if let w=NSApp.windows.first(where:{$0.title.contains("0.7.6")}) {
+              if let w=NSApp.windows.first(where:{$0.title.contains("0.7.7")}) {
                 w.setContentSize(NSSize(width:1030,height:670));w.center()
               }
             }

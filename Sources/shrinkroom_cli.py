@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from mcp_server import canonical,movie,raw_movie,require
 from vault import regular,local
 import sidecar,travel
+from source_codec_policy import cli_target
 from vault import identity,write,stamp,syncdir
 from runtime_paths import PYTHON
 PY=str(PYTHON);ENGINE=Path(__file__).with_name('engine.py')
@@ -49,14 +50,14 @@ def fingerprint(p):
 
 def preset_for(m,p,policy,rate,allow_special):
     osv=p.suffix.lower()=='.osv';src=m['sourceCodec']
-    codec='hevc' if osv else (src if policy=='preserve' and src in ('h264','hevc') else (policy if policy!='preserve' else 'hevc'))
+    codec,pixel=('hevc','') if osv else cli_target(src,m.get('pixel'),policy)
     area=m['width']*m['height'];hd=1920*1080;uhd=3840*2160
     if osv:default=40
     elif m['fps']>30.01:default=80*area/uhd
     elif area<=hd:default=30*math.sqrt(area/hd)
     elif area<=uhd:default=30+20*(area-hd)/(uhd-hd)
     else:default=50*area/uhd
-    return dict(name='CLI '+policy,codec=codec,mode='ABR',pixel='',container='',size='',fps='',rate=rate if rate is not None else max(1,round(default,1)),quality=65,gop=0,speed=False,custom=allow_special)
+    return dict(name='CLI '+policy,codec=codec,mode='ABR',pixel=pixel,container='',size='',fps='',rate=rate if rate is not None else max(1,round(default,1)),quality=65,gop=0,speed=False,custom=allow_special)
 
 def product_status(profile,p):
     for j in invoke(profile,{'op':'list'}):

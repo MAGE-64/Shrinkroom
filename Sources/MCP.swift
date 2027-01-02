@@ -95,7 +95,7 @@ extension Studio {
     case "capabilities":
       ok(
         [
-          "version": "0.7.6", "hardware": object(caps), "checking": checking,
+          "version": "0.7.7", "hardware": object(caps), "checking": checking,
           "softwareFallback": false,
           "inputRoot": scopeRoot.path, "outputRoot": scopeOutput.path,
           "containers": ["MOV", "MP4", "OSV"], "rawExport": "Vendor-listed local RAW; wide gamut/Log export only",

@@ -1,3 +1,7 @@
+# 0.7.7
+- Qualified exact AVC 10-bit 4:2:2 → hardware HEVC 10-bit 4:2:2 under Preserve and HEVC; reject forced AVC.
+- H.264 10-bit 4:2:2 自动 HEVC，强制 H.264 冲突拒绝；保留原片、私有轨道与原验收门槛。
+
 # 0.7.6
 
 - Public release checks and verified downloads no longer call anonymous REST.

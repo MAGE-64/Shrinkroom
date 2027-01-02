@@ -349,15 +349,17 @@ final class Studio: ObservableObject {
   func codecPolicy(_ id: String) -> String { groups.first{$0.id==id}?.codecPolicy ?? "preserve" }
   var currentCodecPolicy: String { codecPolicy(currentQueueID) }
   func forcedCodec(_ m: Media?, _ id: String) -> String {
-    guard let code=m?.videoCodec, ["h264","hevc"].contains(code) else { return "" }
-    let policy=codecPolicy(id)
-    return ["h264","hevc"].contains(policy) ? policy : code
+    guard let m else { return "" }
+    return SourceCodecPolicy.target(m.videoCodec,m.pixel,codecPolicy(id))
   }
   func sourceCodecPreset(_ preset: Preset, _ m: Media?, queueID: String? = nil) -> Preset {
     let codec=forcedCodec(m,queueID ?? currentQueueID)
     guard !codec.isEmpty else { return preset }
     var p=preset
+    let preserve422 = m.map { SourceCodecPolicy.requiresHEVC($0.videoCodec,$0.pixel) } ?? false
+    let requestedPixel=p.pixel
     if p.codec != codec { p.codec=codec; p.mode="ABR"; p.pixel=""; p.proresProfile=nil; p.speed=false }
+    if preserve422 { p.pixel=requestedPixel.isEmpty ? SourceCodecPolicy.requiredPixel : requestedPixel }
     return p
   }
   func setCodecPolicy(_ policy: String) {
@@ -657,6 +659,11 @@ final class Studio: ObservableObject {
     }
     if !library.jobs[i].osv { library.jobs[i].preset = sourceCodecPreset(library.jobs[i].preset,library.jobs[i].media,queueID:targetQueue) }
     let j = library.jobs[i]
+    if !j.osv, let m=j.media, let conflict=SourceCodecPolicy.conflict(m.videoCodec,m.pixel,codecPolicy(targetQueue),j.preset.pixel) {
+      let reason=conflict == "H264_CONFLICT" ? t("强制 H.264 与保留 10-bit 4:2:2 冲突，请选择保持或 H.265。","Forced H.264 conflicts with 10-bit 4:2:2. Select Preserve or H.265.") : t("输出必须保持 10-bit 4:2:2，不允许降低位深或色度。","Output must remain 10-bit 4:2:2; no bit-depth or chroma reduction.")
+      library.jobs[i].status="failed";library.jobs[i].reason=reason;record("HOLD \(reason)");save()
+      DispatchQueue.main.async { self.pump() };return
+    }
     guard inScope(j.url) && outputAllowed(outputFor(j)) else {
       paused = true
       alert = "Out of scope"
@@ -688,6 +695,7 @@ final class Studio: ObservableObject {
       progress: { [self] p in
         guard let n = library.jobs.firstIndex(where: { $0.id == j.id }) else { return }
         stage = p["stage"] as? String ?? stage
+        if let notice = p["codecPolicyNotice"] as? String { record(notice) }
         if let path = p["folder"] as? String {
           library.jobs[n].folder = path
           save()
