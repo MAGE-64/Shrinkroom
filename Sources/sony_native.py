@@ -22,9 +22,9 @@ def run(api,cmd,folder,name):
             try:require(proc.wait()==0,'Sony stage failed: '+name)
             finally:api.running=None
 
-def run_video(api,cmd,folder,seconds,fps,strict_frames=None):
+def run_video(api,cmd,folder,seconds,fps,strict_frames=None,label="Sony"):
     begin=time.monotonic()
-    with (folder/'sony-encode.log').open('x') as log:
+    with (folder/(label.lower()+'-encode.log')).open('x') as log:
         log.write(repr(cmd)+'\n');log.flush()
         with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=api.ENV,cwd=folder,text=True,errors='replace',start_new_session=True) as proc:
             api.running=proc;frames=0;decode_proof=None;encode_proof=None
@@ -40,9 +40,9 @@ def run_video(api,cmd,folder,seconds,fps,strict_frames=None):
                     if line.startswith('frame=') and line.split('=',1)[1].strip().isdigit():frames=int(line.split('=',1)[1])
                     if line.startswith('out_time_us=') and line.split('=',1)[1].strip().isdigit():
                         sec=max(int(line.split('=',1)[1])/1e6,frames/float(fps));api.send(stage='encode',progress=min(.89,sec/max(.01,seconds)*.89),speed=sec/max(.01,time.monotonic()-begin));log.flush()
-                require(proc.wait()==0,'Sony hardware encoder failed')
+                require(proc.wait()==0,label+' hardware encoder failed')
                 if strict_frames is not None:
-                    require(decode_proof==encode_proof==[strict_frames,strict_frames],'Sony HOLD · actual strict hardware decoder/encoder proof missing')
+                    require(decode_proof==encode_proof==[strict_frames,strict_frames],label+' HOLD · actual strict hardware decoder/encoder proof missing')
                     return {'decodedFrames':decode_proof[1],'encodedFrames':encode_proof[1],'hardwareDecoder':True,'hardwareEncoder':True,'noFallback':True}
                 return None
             finally:api.running=None
@@ -73,7 +73,7 @@ def pcm_proof(api,path,stream):
     require(n==int(stream['nb_frames'])*4 and start==0 and end==int(stream['duration_ts']),'PCM sample count mismatch')
     return [n,h.hexdigest(),str(start*tb),str(end*tb)]
 
-def encode(api,base,q,src,d,old,c,xmlBefore,started,policy_receipt=None):
+def encode(api,base,q,src,d,old,c,xmlBefore,cpfBefore,started,policy_receipt=None):
     v,au,rt=d['streams'];pixel=c['pixel'] or v['pix_fmt'];fps=F(v['avg_frame_rate']);policy=q.get('codecPolicy','preserve')
     sony_guard.qualify(d)
     from source_codec_policy import requires_hevc
@@ -110,7 +110,7 @@ def encode(api,base,q,src,d,old,c,xmlBefore,started,policy_receipt=None):
     if c['codec']=='h264' and v.get('color_range') in ('tv','pc'):args+=['-bsf:v','h264_metadata=video_full_range_flag='+('1' if v['color_range']=='pc' else '0')]
     args=api.system_command(src,v,c,folder,enc,old,sony=True,strict_hevc=native_hevc);api.send(stage='encode',progress=0,speed=0);hardware_proof=run_video(api,args,folder,float(d['format']['duration']),fps,int(v['nb_frames']) if native_hevc else None)
     api.send(stage='verify',progress=.9);run(api,[MP4BOX,'-keep-utc','-rem','1','-out',str(nv),str(src)],folder,'sony-rem.log');run(api,[MP4BOX,'-keep-utc','-add',str(enc)+'#video:ID=1:tkidx=1','-out',str(mid),str(nv)],folder,'sony-add.log');run(api,[MP4BOX,'-keep-utc','-ref','3:cdsc:1','-out',str(ref),str(mid)],folder,'sony-ref.log')
-    return finalize(api,base,q,src,d,old,c,xmlBefore,started,ref,dst,before,proof,policy_receipt,hardware_proof)
+    return finalize(api,base,q,src,d,old,c,xmlBefore,cpfBefore,started,ref,dst,before,proof,policy_receipt,hardware_proof)
 
 def sampled_native_quality(api,src,dst,v,old,binding,folder):
     """Three equal-PTS full-range 42210 samples, independent system decoder.
@@ -150,7 +150,7 @@ def sampled_native_quality(api,src,dst,v,old,binding,folder):
     a.unlink();b.unlink();syncdir(qa)
     return proof
 
-def finalize(api,base,q,src,d,old,c,xmlBefore,started,ref,dst,before,proof,policy_receipt=None,hardware_proof=None):
+def finalize(api,base,q,src,d,old,c,xmlBefore,cpfBefore,started,ref,dst,before,proof,policy_receipt=None,hardware_proof=None):
     folder=dst.parent;v,au,rt=d['streams'];pixel=v['pix_fmt'];fps=F(v['avg_frame_rate'])
     sa,ta=restore_meta(src,ref,dst);require(top_proof(dst)==before,'Sony top metadata mismatch');diff=[k for k in set(sa)|set(ta) if sa.get(k)!=ta.get(k) and k.startswith(('track2/','track3/','top/'))];require(not diff,'Sony private/nonvideo atoms changed: '+repr(diff))
     result=api.info(dst);require(recognized(dst,result),'Sony output track structure mismatch');vv,aa,rr=result['streams']
@@ -172,11 +172,11 @@ def finalize(api,base,q,src,d,old,c,xmlBefore,started,ref,dst,before,proof,polic
     if au['codec_name'].startswith('pcm_'):
         pcm=pcm_proof(api,src,au);require(pcm==pcm_proof(api,dst,aa),'Sony PCM bytes or timeline changed')
     else:require(x[1]==y[1],'Sony compressed audio packets changed')
-    xml=sidecar.export_xml(src,dst,xmlBefore);native_hevc=sony_guard.hevc_source(d)
+    xml=sidecar.export_xml(src,dst,xmlBefore);cpf=sidecar.export_cpf(src,dst,cpfBefore);native_hevc=sony_guard.hevc_source(d)
     require((regular(src)==old[:4] if native_hevc else stamp(src)==old),'Sony original changed')
     if native_hevc:require(hardware_proof and hardware_proof.get('noFallback') is True,'Sony HOLD · missing current native hardware proof')
     quality=sampled_native_quality(api,src,dst,v,old,binding,folder) if native_hevc else None
-    verified=dict(exportOnly=True,sonyNativeHardwareDecode=bool(hardware_proof and hardware_proof.get('hardwareDecoder')),sonyHardwareProof=hardware_proof,sonySampledQuality=quality,sonyHeaders=proof,packets=x,camd=[],sonyPrivate=before,sonyPCM=pcm,output=api.describe(dst,result),xml=xml,encodingAndMuxSeconds=time.monotonic()-started,throughVerificationSeconds=time.monotonic()-started)
+    verified=dict(exportOnly=True,sonyNativeHardwareDecode=bool(hardware_proof and hardware_proof.get('hardwareDecoder')),sonyHardwareProof=hardware_proof,sonySampledQuality=quality,sonyHeaders=proof,packets=x,camd=[],sonyPrivate=before,sonyPCM=pcm,output=api.describe(dst,result),xml=xml,cpf=cpf,encodingAndMuxSeconds=time.monotonic()-started,throughVerificationSeconds=time.monotonic()-started)
     verified['output']['protection']='Sony XAVC · 仅导出 / Export only'
     if policy_receipt:verified['codecPolicyReceipt']=policy_receipt
     with dst.open('rb') as f:os.fsync(f.fileno())

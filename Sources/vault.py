@@ -223,6 +223,7 @@ class Vault:
             lrf=proof.get('lrf') or {}
             if lrf.get('candidate'):rows.append(lrf['candidate'])
             rows.extend((proof.get('xml') or {}).get('candidate',[]))
+            rows.extend((proof.get('cpf') or {}).get('candidate',[]))
             paths=[Path(r['path']) for r in rows]
             require(len(set(paths))==len(paths) and all(p.parent==c.parent and p!=a for p in paths),'Companion path mismatch')
             for r,p in zip(rows,paths):require(regular(local(p))==r['stamp'][:4],'Candidate family changed')

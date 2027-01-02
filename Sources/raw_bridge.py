@@ -133,7 +133,7 @@ def export(api,base,q,guard):
     src=local(q['path']);dev=local(q['developed']);out=local(q['output'])
     require(out.is_dir() and out not in (src.parent,dev.parent) and src!=dev,'HOLD · 请选择独立输出目录 / Use a separate output directory')
     require(src.stem==dev.stem and dev.suffix.lower()=='.mov','HOLD · 同名显影 MOV 必需 / Matching developed MOV name required')
-    before=stamp(src);db=stamp(dev);xml=sidecar.xml_snapshot(src)
+    before=stamp(src);db=stamp(dev);xml=sidecar.xml_snapshot(src);cpf=sidecar.cpf_snapshot(src)
     sd=api.info(src);sv=one(api,sd);kind=identify(src,sd,sv)
     md=api.info(dev);mv=one(api,md)
     require(mv.get('codec_tag_string')=='v210' and mv.get('codec_name')=='v210' and mv.get('pix_fmt')=='yuv422p10le' and not mv.get('side_data_list'),'HOLD · 需要未压缩 v210 / Uncompressed v210 only')
@@ -147,7 +147,8 @@ def export(api,base,q,guard):
     binding=regular(dst)
     proof.update(rawBridge=kind,developedSHA256=db[-1],originalSHA256=before[-1],
                  sourceTracks=sd['streams'],sourceTags=sd['format'].get('tags',{}),
-                 xml=sidecar.export_xml(src,dst,xml))
+                 xml=sidecar.export_xml(src,dst,xml),cpf=sidecar.export_cpf(src,dst,cpf))
+    proof['output']=api.describe(dst,api.info(dst))
     require(stamp(dev)==db and stamp(src)==before,'HOLD · Input changed')
     guard.check()
     write(folder/'RAW-evidence.json',dict(proof=proof,candidateSHA256=stamp(dst)[-1]))

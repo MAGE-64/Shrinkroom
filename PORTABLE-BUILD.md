@@ -1,3 +1,7 @@
+# 0.7.11 — unchanged third-party runtime
+
+The app and native helpers retain macOS 15.0 deployment targets. FFmpeg, GPAC, OSV2MKV and Python are unchanged from the verified 0.7.9/0.7.10 runtime. Resource directories are read-only during normal runtime; the controlled Python entry points use -IB and disable bytecode writes. Caches and work products must remain outside the app. macOS 15 physical runtime remains unverified.
+
 # 0.7.10 candidate — reused validated 0.7.9 runtime
 
 The arm64 app and helpers were rebuilt with macOS 15.0 deployment targets. FFmpeg, GPAC, OSV2MKV and CPython runtime are byte-identical to the verified 0.7.9 bundle. Actual previous runtime constraints and licensing remain unchanged. macOS 15 physical runtime remains unverified.

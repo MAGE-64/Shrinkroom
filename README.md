@@ -18,11 +18,26 @@ Shrinkroom is a local Mac media compression and long-term archiving tool for pho
 >
 > 1.0 之前的开发正式版本；安装器及对应第三方源码通过 GitHub Releases 下载。
 
-> **Compatibility clarification:** The previous 0.7.8 DMG requires macOS 27.3 because its bundled FFmpeg and GPAC executables/libraries target 27.3. Its tagged installer is unchanged. 0.7.9 and 0.7.10 use the build target explained below.
+> **Compatibility clarification:** The previous 0.7.8 DMG requires macOS 27.3 because its bundled FFmpeg and GPAC executables/libraries target 27.3. Its tagged installer is unchanged. 0.7.9 through 0.7.11 use the build target explained below.
 >
-> **兼容说明：** 历史已发行 0.7.8 安装包内置 FFmpeg 与 GPAC 组件最低为 macOS 27.3；该历史安装包未改。0.7.9 与 0.7.10 构建目标见下文。
+> **兼容说明：** 历史已发行 0.7.8 安装包内置 FFmpeg 与 GPAC 组件最低为 macOS 27.3；该历史安装包未改。0.7.9 至 0.7.11 构建目标见下文。
 
-## 0.7.10 features / 0.7.10 本版功能
+## 0.7.11 features / 0.7.11 本版功能
+
+- New reference targets: 4K 100/119.88/120 fps at 120 Mbps; 1080p 50/59.94/60 fps at 40 Mbps; 1080p 239.76/240 fps at 120 Mbps. Existing targets, exact source rates and the low-bitrate gate remain. A preset is not a format-support promise.
+- 新参考档位：4K 100/119.88/120p 120 Mbps、1080p 50/59.94/60p 40 Mbps、1080p 239.76/240p 120 Mbps。既有档位、源准确帧率、低码率保护不变；预设不等于所有格式均已放行。
+- Native Sony HEVC 10-bit 4:2:2: two additional real qualified 4K 100 and 119.88 fps PCM/RTMD samples passed required hardware decode and encode, full technical and three-frame quality checks and isolated bidirectional Resolve relink. Integer 120 fps native Sony and other sample-table structures (including unqualified co64) are not automatically admitted.
+- Sony 原生 HEVC 10-bit 4:2:2：新增两条真实合格 4K 100 与119.88p（PCM/RTMD）样片通过强制硬解硬编、技术及三帧画质、隔离 Resolve 双向重连。Sony 整数120p及其他未验样本表结构（包括未合格co64）不自动放行。
+- Qualified Canon XFVC AVC 10-bit 4:2:2: real 1920×1080 239.76 fps Long-GOP and High422 Intra with four mono PCM24 audio tracks, tmcd/cndm and opaque CPF, plus a 29.97 fps no-audio sample, passed strict hardware HEVC 10-bit 4:2:2 output, timeline, private metadata and sample checks. Export only. Resolve showed both HFR source and output as 240.0 with the same adapted frame counts and equivalent bidirectional relink on a 59.94 editing timeline; independent container checks retain exact 240000/1001 and actual frames. Native integer 240 fps projects and other Canon layouts are not claimed.
+- 合格 Canon XFVC AVC 10-bit 4:2:2：真实1920×1080 239.76p帧间与帧内素材（4路独立PCM24、tmcd/cndm、CPF），以及29.97p无音样片，均通过严格硬解硬编输出HEVC 10-bit 4:2:2、原时间轴/私有元数据和抽帧质量验收；仅独立导出。Resolve 对239.76源/成均显示240.0与相同适配帧数，在59.94编辑时间轴实测双向重连等价；容器独立验证保留240000/1001与实际帧数。不宣称原生整数240p工程或其他Canon结构已通过。
+- Canon CPF (Custom Picture file) is an opaque same-directory exact-stem companion. Preserve original name and bytes, independently verify export copy. Never encode or retire CPF separately; ambiguous or orphan CPF stays protected.
+- Canon CPF（自定义图像配置）同目录原名精确绑定主片；原名、字节原样保留及独立核验，不单独编码或清退；冲突、孤立 CPF 保留。
+- Confirmed intra-frame clips receive a queue warning because ordinary AVC/HEVC re-encoding may produce inter-frame video. The confirmed removal option affects only eligible, not-yet-processed jobs in the current queue; active and completed jobs, other queues and all on-disk media and companions remain untouched.
+- 已确认帧内素材会提示普通 AVC/HEVC 重编码可能变为帧间；“移除全部帧内素材”经确认后只移除当前队列尚未处理的已确认项，不影响在途/已完成或其他队列，更不删除磁盘上的主片与伴随文件。
+- Real file-picker input, Path Finder drag-and-drop for Sony and Canon HFR, queue removal/cancel and a complete GUI-started Canon 239.76 fps hardware compression passed. Signed Resources remained byte/mode-identical before and after actual CLI/GUI execution with deep strict signature verification. OSV full real recompression and RAW real development were not repeated for this update; their prior qualified paths and runtime remain unchanged.
+- 真实GUI添加、Path Finder拖入Sony/Canon高帧率、取消与确认帧内移除、GUI启动Canon239.76真实硬件压缩均通过。实际CLI/GUI运行前后签名资源字节与权限完整不变，严格深层签名通过。本版未重复完整OSV真压及RAW真实显影，其既有资格路径及运行依赖保持不变。
+
+## 0.7.10 established features / 0.7.10 既有功能
 
 Qualified Sony native HEVC export uses required, confirmed VideoToolbox hardware decode and encode (no fallback). Narrow qualification: hvc1/Rext, 3840×2160 50p or 59.94p, full-range 10-bit 4:2:2, video + 48 kHz stereo PCM16be + RTMD, exact qualified Sony atom layout. Preserve or HEVC; forced H.264 and chroma/bit-depth reduction are rejected. Original video timeline, private UUID/RTMD, PCM and accompanying XML copy checks remain protected. Three exact-PTS seek samples enforce the independent sampled quality gate. Export only; other unqualified Sony structures stay HOLD.
 
@@ -36,17 +51,17 @@ Each processed source directory receives one 缩印记录.json: relative source/
 
 每个实际压缩素材目录自动维护一份《缩印记录.json》：相对源/输出路径、身份、实际时间和时区、已发现未处理、跳过/失败、验收候选、替换恢复清退历史。外部变更待核；记录绝不作为自动删原片授权。exFAT可以进行已验证的记录更新及兼容的独立导出，但不支持硬链接/原子交换的媒体事务会在移动原片前安全拦截。
 
-## 0.7.10 Mac 转码规则 / Mac transcode rules
+## 0.7.11 Mac 转码规则 / Mac transcode rules
 
-![缩印室 0.7.10 Mac 转码规则](docs/transcode-rules-zh.png)
+![缩印室 0.7.11 Mac 转码规则](docs/transcode-rules-zh.png)
 
-缩印室 0.7.10 Mac 转码及归档规则。
+缩印室 0.7.11 Mac 转码及归档规则。
 
-Shrinkroom 0.7.10 Mac conversion and archival rules.
+Shrinkroom 0.7.11 Mac conversion and archival rules.
 
 Created by MAGE64
 
-## 0.7.10 compatibility and release status / 0.7.10 兼容说明
+## 0.7.11 compatibility and release status / 0.7.11 兼容说明
 
 The minimum build target is Apple Silicon macOS 15.0. All 83 arm64 Mach-O entries in the installer have deployment targets no higher than 15.0 (five project components at 15.0, four rebuilt FFmpeg/GPAC components at 14.0, and 74 unchanged Python/OSV components at 11.0). Actual hardware, UI and lightweight media regressions were performed on M1 Pro macOS 27.3. Complete end-to-end execution on a real macOS 15 machine remains unverified. Users testing that OS may report their experience; not every macOS 15 configuration is claimed as qualified.
 

@@ -1,6 +1,8 @@
 """System bridge from native system decode/hardware encode to existing packet-copy mux.
 No implicit software video fallback. Preserve exact original sample timing and audio/data bytes.
 """
+import sys
+sys.dont_write_bytecode = True  # runtime bundle stays immutable
 import os,sys,json,subprocess
 from pathlib import Path
 from fractions import Fraction
@@ -28,12 +30,17 @@ def main():
         codec={'proxy':'proresProxy','lt':'proresLT','standard':'proresStandard','hq':'proresHQ','4444':'prores4444','xq':'proresXQ'}.get(cfg.get('profile'))
         require(codec is not None,'System bridge unqualified ProRes profile')
     rate=int(cfg['value'])
-    strict=cfg.get('strictHEVC',False)
-    if strict:
+    strict_hevc=cfg.get('strictHEVC',False);strict_avc=cfg.get('strictAVC',False);strict=strict_hevc or strict_avc
+    require(not (strict_hevc and strict_avc),'Conflicting hardware scope')
+    if strict_hevc:
         import sony_guard
         require(cfg.get('sony') is True and sony_guard.hevc_source(d) and v.get('pix_fmt')=='yuv422p10le' and cfg['pixel']=='yuv422p10le' and cfg['codec']=='hevc' and not cfg.get('size') and not cfg.get('fps'),'Strict Sony hardware decode scope')
         sony_guard.qualify(d)
         sony_guard.structure(src,native_hevc=True)
+    if strict_avc:
+        import canon_native
+        require(cfg.get('videoOnly') is True and cfg['pixel']=='yuv422p10le' and cfg['codec']=='hevc' and not cfg.get('size') and not cfg.get('fps'),'Strict Canon hardware scope')
+        canon_native.qualify(src,d)
     require(len(api.maintracks(d))==1,'System bridge only single-video ordinary/Sony')
     def scan(path,selector='v:0'):
         a=json.loads(api.run([api.FP,'-v','error','-protocol_whitelist','file','-select_streams',selector,'-show_packets','-show_streams','-show_data_hash','SHA256','-show_entries','packet=pts,dts,duration,size,data_hash:stream=time_base','-of','json',path]))
@@ -65,7 +72,7 @@ def main():
     target_ticks=plan['outputs'];target_scale=target_ticks[0]['scale']
     video=folder/'system-video.mov'
     cmd=[str(HERE/'SystemVideoEncode'),str(decode_input),'0',pixel,codec,str(rate),str(video),str(timing),mode,'1' if cfg.get('speed') else '0']
-    if strict:cmd.append('strict-hevc')
+    if strict:cmd.append('strict-hevc' if strict_hevc else 'strict-avc')
     call(cmd)
     encoded=api.info(video);ev=api.maintracks(encoded)[0]
     require(ev.get('pix_fmt')==cfg['pixel'] and ev.get('codec_name')==cfg['codec'] and (ev.get('width'),ev.get('height'))==(width or v['width'],height or v['height']),'System bridge encoded pixel/codec/size mismatch')
@@ -77,8 +84,10 @@ def main():
     vp,vt=scan(video)
     require(vt==Fraction(1,target_scale) and [(int(x['pts']),int(x['duration'])) for x in vp]==[(x['pts'],x['duration']) for x in target_ticks],'System bridge encoded timeline mismatch')
     cmd=[api.FF,'-hide_banner','-v','error','-nostdin','-n','-copyts','-i',video]
-    if cfg.get('sony'):
-        cmd+=['-map','0:v:0','-c','copy','-map_metadata','-1','-map_chapters','-1','-video_track_timescale',str(tb.denominator),'-tag:v','hvc1','-write_tmcd','0','-brand','XAVC','-field_order','progressive','-f','mp4']
+    if cfg.get('sony') or cfg.get('videoOnly'):
+        cmd+=['-map','0:v:0','-c','copy','-map_metadata','-1','-map_chapters','-1','-video_track_timescale',str(tb.denominator),'-tag:v','hvc1','-write_tmcd','0']
+        if cfg.get('sony'):cmd+=['-brand','XAVC']
+        cmd+=['-field_order','progressive','-f','mp4']
     else:
         cmd+=['-i',src,'-map','0:v:0']
         for s in d['streams'][1:]:cmd+=['-map','1:'+str(s['index'])]

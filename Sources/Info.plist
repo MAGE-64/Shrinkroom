@@ -3,12 +3,12 @@
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>io.github.mage-64.shrinkroom</string>
 <key>CFBundleName</key><string>Shrinkroom</string>
-<key>CFBundleDisplayName</key><string>缩印室 0.7.10</string>
+<key>CFBundleDisplayName</key><string>缩印室 0.7.11</string>
 <key>CFBundleExecutable</key><string>ArchiveStudio</string>
 <key>CFBundleIconFile</key><string>Archive.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>7100</string>
-<key>CFBundleShortVersionString</key><string>0.7.10</string>
+<key>CFBundleVersion</key><string>7110</string>
+<key>CFBundleShortVersionString</key><string>0.7.11</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>CFBundleLocalizations</key><array><string>zh-Hans</string><string>en</string></array>

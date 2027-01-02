@@ -1,4 +1,6 @@
 """Shrinkroom headless archival encoding. Explicit local scopes; no original mutation commands."""
+import sys
+sys.dont_write_bytecode = True  # runtime bundle stays immutable
 import argparse,fcntl,hashlib,json,math,os,signal,subprocess,sys,time,stat
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -45,7 +47,7 @@ def fingerprint(p):
     if p.suffix.lower()=='.osv':
         pair=sidecar.locate(p)
         if pair:files.append(pair)
-    else:files+=sidecar.locate_xml(p)
+    else:files+=sidecar.locate_xml(p)+sidecar.locate_cpf(p)
     return tuple((str(x),*regular(x)) for x in files)
 
 def preset_for(m,p,policy,rate,allow_special):
@@ -53,6 +55,13 @@ def preset_for(m,p,policy,rate,allow_special):
     codec,pixel=('hevc','') if osv else cli_target(src,m.get('pixel'),policy)
     area=m['width']*m['height'];hd=1920*1080;uhd=3840*2160
     if osv:default=40
+    elif area>hd*1.25 and m['fps'] in (100,120000/1001,120):default=120*area/uhd
+    elif area<=hd*1.25 and m['fps'] in (240000/1001,240):
+        standard=30*math.sqrt(area/hd) if area<=hd else 30+20*(area-hd)/(uhd-hd)
+        default=120*standard/30
+    elif area<=hd*1.25 and m['fps'] in (50,60000/1001,60):
+        standard=30*math.sqrt(area/hd) if area<=hd else 30+20*(area-hd)/(uhd-hd)
+        default=40*standard/30
     elif m['fps']>30.01:default=80*area/uhd
     elif area<=hd:default=30*math.sqrt(area/hd)
     elif area<=uhd:default=30+20*(area-hd)/(uhd-hd)

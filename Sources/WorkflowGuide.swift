@@ -19,7 +19,7 @@ struct WorkflowGuide: View {
         Text(t("缩印室工作流程","Shrinkroom workflow")).font(.system(size:18,weight:.semibold))
         Text(t("先生成缩印待确认成品，再检查并决定是否归档。原片不会因编码而删除。","Create a pending review output, then review before archival. Encoding never deletes the original.")).font(.system(size:13,weight:.semibold)).foregroundStyle(.secondary)
         HStack(alignment:.top,spacing:12) {
-          step("01","film.stack",t("添加素材队列","Add media queue"),t("按相机或项目建立队列，添加视频。LRF、XML 跟随主片。","Create queues by camera or project. Add video; LRF/XML follow the clip."),0)
+          step("01","film.stack",t("添加素材队列","Add media queue"),t("按相机或项目建立队列，添加视频。LRF、XML、CPF 跟随主片。","Create queues by camera or project. Add video; LRF/XML/CPF follow the clip."),0)
           Image(systemName:"arrow.right").foregroundStyle(.secondary).padding(.top,50)
           step("02","slider.horizontal.3",t("设置压缩参数","Set encode settings"),t("选择预设，检查源尺寸与目标码率。H.264 10-bit 4:2:2 自动使用 H.265 10-bit 4:2:2，默认保持原始尺寸。","Choose a preset; H.264 10-bit 4:2:2 uses H.265 10-bit 4:2:2, retaining source dimensions by default."),5)
           Image(systemName:"arrow.right").foregroundStyle(.secondary).padding(.top,50)

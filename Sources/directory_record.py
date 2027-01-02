@@ -10,7 +10,7 @@ NAME='缩印记录.json'
 LOCK='.缩印记录.lock'
 ACTIVE='.缩印记录.active'
 FORMAT='ShrinkroomDirectoryRecord'
-VERSION='0.7.10'
+VERSION='0.7.11'
 MEDIA={'.mp4','.mov','.osv','.mxf','.crm','.braw','.r3d','.ari','.arx','.nev','.vrw','.cine','.rmf','.cri','.cdx','.dng','.avi','.mkv','.mts','.m2ts','.webm','.mpg','.mpeg'}
 def now():
     x=dt.datetime.now().astimezone()
@@ -19,7 +19,7 @@ def _meta(s):return [s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns]
 def _identity(st):
     return {'device':st[0],'inode':st[1],'bytes':st[2],'mtime_ns':st[3],**({'sha256':st[-1]} if isinstance(st[-1],str) else {})}
 def _summary(d):
-    return {k:d[k] for k in ('size','seconds','width','height','fps','bitrate','pixel','sourceCodec','format','rawKind','details','protection','xmlFiles','lrfBytes','xmlBytes') if k in d}
+    return {k:d[k] for k in ('size','seconds','width','height','fps','bitrate','pixel','sourceCodec','format','rawKind','details','protection','xmlFiles','lrfBytes','xmlBytes','cpfFiles','cpfBytes','intraStatus','intraReason') if k in d}
 def _relative(name):
     require(isinstance(name,str) and name not in ('','.','..') and '/' not in name and '\\' not in name and '\x00' not in name,'Record relative filename invalid')
     return name
@@ -130,6 +130,21 @@ def _discover(d,parent,discoveries):
     for name,e in entries.items():
         if e.get('status') not in ('processing','external_changed','external_missing','raw-sealed','raw-verified','raw-retired') and not os.path.lexists(parent/name):
             e['status']='external_missing';e['events'].append({'operation':'external_missing_detected','at':now()})
+    # Record unbound CPF files without creating separate encode jobs or
+    # treating them as safe to delete. Only names and stat identity go here.
+    import sidecar
+    review=[];primaries={};profiles={}
+    for q in parent.iterdir():
+        suffix=q.suffix.lower();k=sidecar.key(q.stem)
+        if suffix in sidecar.CPF_PRIMARY:primaries.setdefault(k,[]).append(q)
+        elif suffix=='.cpf' and not q.name.startswith('.'):profiles.setdefault(k,[]).append(q)
+    for p in (q for matches in profiles.values() for q in matches):
+        k=sidecar.key(p.stem);siblings=primaries.get(k,[]);matches=profiles[k]
+        status='bound' if len(siblings)==len(matches)==1 and siblings[0].stem==p.stem else ('orphan' if not siblings else 'ambiguous')
+        try:ident=_identity(regular(p))
+        except (ValueError,OSError):ident=None;status='unsafe'
+        review.append({'relativePath':_relative(p.name),'primaryRelativePath':_relative(siblings[0].name) if status=='bound' else None,'identity':ident,'status':status})
+    if review or 'cpfDiscovery' in d:d['cpfDiscovery']=sorted(review,key=lambda x:x['relativePath'])
     return entries
 
 class Attempt:
@@ -191,6 +206,11 @@ class Attempt:
             e['output']={'rootKind':'selectedOutput','rootName':_relative(c.parent.parent.name),'relativePath':_relative(c.parent.name)+'/'+_relative(c.name),'identity':_identity(product['new']),'spec':_summary(v.get('output',{}))}
             if 'sourceSpec' not in e:e['sourceSpec']={'size':product['old'][2],'rawKind':v.get('rawKind','')}
             proof={'status':'PASS','exportOnly':bool(v.get('exportOnly',False)),'verificationDigest':_hash(_encoded(v)),'sonyNativeHardwareDecode':bool(v.get('sonyNativeHardwareDecode',False))}
+            if 'cpf' in v:
+                proof['cpfCompanions']=[{'relativePath':_relative(Path(x['path']).name),'sourceIdentity':_identity(x['stamp']),'candidateIdentity':_identity(y['stamp']),'status':'byte_exact'}
+                                        for x,y in zip(v['cpf']['source'],v['cpf']['candidate'])]
+            if v.get('canonHardwareProof'):proof['canonHardwareProof']=v['canonHardwareProof']
+            if v.get('canonSampledQuality'):proof['canonSampledQuality']=v['canonSampledQuality']
             if v.get('sonySampledQuality'):proof['sonySampledQuality']=v['sonySampledQuality']
             if v.get('sonyHardwareProof'):proof['sonyHardwareProof']=v['sonyHardwareProof']
             e['status']='verified_candidate';e['lastVerifiedStatus']='verified_candidate';e['productID']=product['id'];e['verification']=proof

@@ -21,11 +21,11 @@ def qualify(d,output=False):
           and v.get('color_transfer') not in ('smpte2084','arib-std-b67')
           and not any(s.get('side_data_list') for s in (v,a,r)) and not d.get('chapters'),'unsupported video')
     if native_hevc:
-        # Narrow native HEVC qualification: 4K50p / 59.94p, full-range, Rext,
+        # Narrow native HEVC qualification: 4K50/59.94/100/119.88p, full-range Rext,
         # exact three-track Sony structure. Other native HEVC profiles stay HOLD.
         guard(v.get('profile')=='Rext' and v.get('color_range')=='pc' and
               (v.get('width'),v.get('height'))==(3840,2160) and
-              (F(v.get('avg_frame_rate','0/1')),v.get('time_base')) in ((F(50),'1/50000'),(F(60000,1001),'1/60000')) and
+              (F(v.get('avg_frame_rate','0/1')),v.get('time_base')) in ((F(50),'1/50000'),(F(60000,1001),'1/60000'),(F(100),'1/100000'),(F(120000,1001),'1/120000')) and
               v.get('sample_aspect_ratio')=='1:1','unqualified native HEVC profile')
     guard((a.get('codec_name'),a.get('codec_tag_string'),a.get('sample_rate'),a.get('channels'))==
           ('pcm_s16be','twos','48000',2) and a.get('time_base')=='1/48000','untested audio')

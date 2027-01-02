@@ -125,7 +125,7 @@ def encode(api,src,folder,prof,codec,bitrate):
 def export(api,base,q,guard):
     src=local(q['path']);out=local(q['output']);require(out.is_dir() and out!=src.parent,'Separate output directory required')
     choice=q.get('codec','lt');require(choice in ('lt','hevc'),'Unknown RAW output policy')
-    before=stamp(src);xml=sidecar.xml_snapshot(src)
+    before=stamp(src);xml=sidecar.xml_snapshot(src);cpf=sidecar.cpf_snapshot(src)
     folder=Path(tempfile.mkdtemp(prefix='RAW-PendingReview-',dir=out))
     try:sd=api.info(src)
     except Exception:sd={'streams':[],'format':{}}
@@ -161,7 +161,7 @@ def export(api,base,q,guard):
     if prof['kind']=='sony_xocn_xt':privateproof=ev.sony_xocn_xt(src,src.with_name(src.stem+'M01.xml'),private)
     else:privateproof=ev.mov_private(api,src,private,sd['streams'])
     write(private/'manifest.json',privateproof)
-    proof.update(exportOnly=True,rawAuto=True,rawAutoProfile=prof,rawCodec=choice,development=development,privateEvidence=stamp(private/'manifest.json')[-1],xml=sidecar.export_xml(src,dst,xml),output=api.describe(dst,od),savingsBytes=before[2]-dst.stat().st_size)
+    proof.update(exportOnly=True,rawAuto=True,rawAutoProfile=prof,rawCodec=choice,development=development,privateEvidence=stamp(private/'manifest.json')[-1],xml=sidecar.export_xml(src,dst,xml),cpf=sidecar.export_cpf(src,dst,cpf),output=api.describe(dst,od),savingsBytes=before[2]-dst.stat().st_size)
     require(stamp(src)==before,'Original changed');guard.check();write(folder/'RAW-evidence.json',dict(proof=proof,sourceSHA256=before[-1],candidateSHA256=stamp(dst)[-1]))
     syncdir(folder);signal.signal(signal.SIGTERM,signal.SIG_IGN)
     return Vault(base).register(src,dst,before,proof,'RAW → '+('ProRes 422 LT' if choice=='lt' else 'H.265 10-bit 4:2:2')+' · Wide gamut / Log',regular(dst),'RAW · Export only')

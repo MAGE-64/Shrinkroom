@@ -1,4 +1,6 @@
 """Create a scoped MCP configuration; never register unless explicitly selected."""
+import sys
+sys.dont_write_bytecode = True  # runtime bundle stays immutable
 import argparse, hashlib, json, os, subprocess, sys, stat, tempfile, datetime, fcntl
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))

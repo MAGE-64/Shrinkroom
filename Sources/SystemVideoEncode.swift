@@ -66,7 +66,7 @@ func ck(_ label:String,_ result:OSStatus) throws {if result != noErr {throw Brid
     guard (a.count==8 || a.count==10 || a.count==11),let index=Int(a[2]),index>=0,let rate=Int(a[5]),rate>0 else{throw BridgeError.usage}
     let mode=a.count>=10 ? a[8]:"ABR";let speed=a.count>=10 && a[9]=="1"
     let strict=a.count==11
-    guard !strict || (a[10]=="strict-hevc" && a[3]=="p210full" && a[4]=="hevc") else{throw BridgeError.usage}
+    guard !strict || (["strict-hevc","strict-avc"].contains(a[10]) && a[3]=="p210full" && a[4]=="hevc") else{throw BridgeError.usage}
     guard ["ABR","CBR","Quality","Profile"].contains(mode),a.count==8 || ["0","1"].contains(a[9]) else{throw BridgeError.usage}
     let src=URL(fileURLWithPath:a[1]);let dst=URL(fileURLWithPath:a[6]);let ticksURL=URL(fileURLWithPath:a[7])
     guard src.standardizedFileURL.path==src.path,src.resolvingSymlinksInPath().path==src.path,
@@ -114,7 +114,7 @@ func ck(_ label:String,_ result:OSStatus) throws {if result != noErr {throw Brid
     var transfer:VTPixelTransferSession?
     if scaling{try ck("pixel transfer create",VTPixelTransferSessionCreate(allocator:kCFAllocatorDefault,pixelTransferSessionOut:&transfer))}
     defer{if let transfer {VTPixelTransferSessionInvalidate(transfer)}}
-    guard !strict || (fmt.mediaSubType.rawValue==kCMVideoCodecType_HEVC && !scaling && ticks.count==inputTicks.count) else{throw BridgeError.track}
+    guard !strict || (fmt.mediaSubType.rawValue==(a[10]=="strict-avc" ? kCMVideoCodecType_H264 : kCMVideoCodecType_HEVC) && !scaling && ticks.count==inputTicks.count) else{throw BridgeError.track}
     let r=try AVAssetReader(asset:asset);let o=AVAssetReaderTrackOutput(track:tracks[index],outputSettings:strict ? nil : [kCVPixelBufferPixelFormatTypeKey as String:pixel])
     o.alwaysCopiesSampleData=false
     guard r.canAdd(o) else{throw BridgeError.reader};r.add(o)

@@ -1,3 +1,16 @@
+# 0.7.11
+
+- New reference presets: 4K100/119.88/120 at 120 Mbps, 1080p50/59.94/60 at 40 Mbps, 1080p239.76/240 at 120 Mbps. Existing low-rate gate and exact source specification retained.
+- 新档位：4K100/119.88/120p 120 Mbps、1080p50/59.94/60p 40 Mbps、1080p239.76/240p 120 Mbps；原规格、低码率保护不变。
+- Real qualified Sony native HEVC 100 and 119.88 fps strict hardware export, technical/three-frame quality and true isolated bidirectional Resolve relink passed; other unqualified profiles/layouts remain HOLD.
+- Sony原生HEVC真实100/119.88p，严格硬件导出、技术、三帧及隔离双向重连通过；其他未验结构保留HOLD。
+- Narrow Canon XFVC AVC 10-bit 4:2:2 HEVC export for actual 1080p239.76 Long-GOP/Intra, four PCM24 mono tracks, tmcd/cndm/private metadata, CPF; real 29.97 no-audio variant passed. Exact native frame counts and 240000/1001 preserved. Resolve observable equivalence on 59.94 editing timeline; no claim of native integer240 project support.
+- Canon XFVC AVC10-bit422狭义真239.76帧间/帧内、四PCM24轨、tmcd/cndm/私有数据/CPF及29.97无音变体严格硬件和技术验收；原帧数及240000/1001保持，Resolve59.94编辑时间轴源成双向等价，不宣称整数240工程原生支持。
+- Canon CPF exact-name companion, byte-exact verified copy and original preservation; queue and directory record association. Confirmed intra-frame queue warning and explicit removal of eligible confirmed clips only, without modifying source media or companions.
+- CPF原名同目录伴随、逐字节核对、原件保留、队列和缩印记录关系；帧内提示和确认仅移除当前队列未处理已确认条目，不动磁盘。
+- Real GUI file picker and Path Finder drag/drop, real queue-started hardware export, signature immutability after actual CLI/GUI runs; prevent Python bytecode caches inside Resources.
+- 实际GUI添加/拖放及队列启动硬件导出、运行后签名包严格完整，禁止Resources内Python缓存。
+
 # 0.7.10
 - Qualified Sony XAVC native HEVC hvc1/Rext 4K 50p and 59.94p full-range 10-bit 4:2:2 with three video/PCM/RTMD tracks: strict confirmed hardware decoder and encoder, bounded reorder, exact packet timeline and metadata preservation, independent three exact-PTS seek samples, export only.
 - 已验 Sony XAVC 原生 HEVC（hvc1/Rext、4K50p/59.94p、全范围10-bit 4:2:2、视频/PCM/RTMD三轨）新增强制硬解硬编、精确重排序与时间轴、私有数据保护和三处精确PTS抽帧验收；仅独立导出。其他未验原生格式继续 HOLD。

@@ -1,9 +1,11 @@
 """Local MCP stdio adapter. The sole queue owner is the visible Shrinkroom instance."""
+import sys
+sys.dont_write_bytecode = True  # runtime bundle stays immutable
 import argparse,fcntl,hashlib,json,os,re,selectors,stat,subprocess,sys,time,uuid
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from vault import local
-VERSION='0.7.6'
+VERSION='0.7.11'
 PROTOCOLS=('2025-11-25','2025-06-18','2025-03-26','2024-11-05')
 PATH={'type':'string','description':'Relative MOV, MP4 or OSV within the configured input directory.'}
 ID={'type':'string','description':'Exact queue job ID from queue_status.'}
@@ -18,7 +20,7 @@ define('list_queues','List distinct work queues and their current/active selecti
 define('queue_create','Create and select a named independent queue.',{'name':{'type':'string'}},['name'],False)
 define('queue_select','Select a queue without starting or redoing work.',{'id':ID},['id'],False)
 define('inspect_media','Probe one authorized local movie, including its companion status.',{'path':PATH},['path'])
-define('queue_add','Add one movie while paused, using an existing preset ID or automatic selection. LRF is implicit.',
+define('queue_add','Add one movie while paused, using an existing preset ID or automatic selection. LRF, XML and CPF companions are implicit.',
        {'path':PATH,'preset_id':{'type':'string'}},['path'],False)
 define('queue_status','Read the shared live queue, progress, encoding speed and current stage.')
 define('queue_start','Start or resume waiting jobs in this workspace. Never seals or deletes.',readonly=False)

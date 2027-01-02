@@ -1,5 +1,24 @@
 import Foundation
 
+struct IntraQueueRow {
+  let id:String,queue:String,status:String,confirmed:Bool
+}
+func removableIntraIDs(rows:[IntraQueueRow],queue:String,active:String,planned:Set<String>?=nil)->Set<String> {
+  Set(rows.filter{ $0.queue==queue && $0.id != active && $0.confirmed &&
+    ["waiting","failed","cancelled"].contains($0.status) && (planned?.contains($0.id) ?? true) }.map(\.id))
+}
+
+func automaticOrdinaryTier(fps:Double,area:Double)->String {
+  let hd=1920.0*1080.0
+  if area <= hd*1.25 {
+    if [240000.0/1001.0,240.0].contains(fps) {return "hd-fast240"}
+    if [50.0,60000.0/1001.0,60.0].contains(fps) {return "hd-fast"}
+    return "hd"
+  }
+  if [100.0,120000.0/1001.0,120.0].contains(fps) {return "uhd-fast120"}
+  return fps <= 30.01 ? "uhd" : "fast"
+}
+
 func adaptiveOrdinaryRate(base: Double, tier: String, area: Double) -> Double {
   let hd = 1920.0*1080.0, uhd = 3840.0*2160.0
   guard area.isFinite && area > 0 && base.isFinite && base > 0 else { return base }
@@ -7,7 +26,7 @@ func adaptiveOrdinaryRate(base: Double, tier: String, area: Double) -> Double {
   if area <= hd { standard = 30 * sqrt(area / hd) }
   else if area <= uhd { standard = 30 + 20 * (area-hd)/(uhd-hd) }
   else { standard = 50 * area/uhd }
-  let target = tier == "fast" ? base * area/uhd : base * standard/(tier == "hd" ? 30 : 50)
+  let target = ["fast","uhd-fast120"].contains(tier) ? base * area/uhd : base * standard/(["hd","hd-fast","hd-fast240"].contains(tier) ? 30 : 50)
   return max(1, (target*10).rounded()/10)
 }
 func isReviewDirectory(_ name: String) -> Bool {

@@ -39,8 +39,11 @@ struct Preset: Codable, Identifiable, Equatable {
   var manualFPS: Bool? = nil
   static let initial = [
     Preset(id: "hd", name: "1080P 档 · 30 Mbps", rate: 30),
+    Preset(id: "hd-fast", name: "1080P 50/60p 档 · 40 Mbps", rate: 40),
+    Preset(id: "hd-fast240", name: "1080P 239.76/240p 档 · 120 Mbps", rate: 120),
     Preset(id: "uhd", name: "4K 档 · 50 Mbps", rate: 50),
     Preset(id: "fast", name: "4K 高帧率档 · 80 Mbps", rate: 80),
+    Preset(id: "uhd-fast120", name: "4K 100/120p 档 · 120 Mbps", rate: 120),
     Preset(id: "action", name: "运动影像档 · 80 Mbps", rate: 80),
     Preset(id: "osv", name: "全景档 · 40 × 2 Mbps", rate: 40),
   ]
@@ -48,8 +51,11 @@ struct Preset: Codable, Identifiable, Equatable {
     guard english, Preset.initial.first(where: { $0.id == id })?.name == name else { return name }
     switch id {
     case "hd": return "1080P · 30 Mbps"
+    case "hd-fast": return "1080P 50/60p · 40 Mbps"
+    case "hd-fast240": return "1080P 239.76/240p · 120 Mbps"
     case "uhd": return "4K · 50 Mbps"
     case "fast": return "4K High FPS · 80 Mbps"
+    case "uhd-fast120": return "4K 100/120p · 120 Mbps"
     case "action": return "Action · 80 Mbps"
     case "osv": return "360 · 40 × 2 Mbps"
     default: return name
@@ -91,6 +97,11 @@ struct Media: Codable {
   var lrfBytes: Int64?
   var xmlBytes: Int64?
   var xmlFiles: [String]?
+  var cpfBytes: Int64?
+  var cpfFiles: [String]?
+  var intraStatus: String?
+  var intraReason: String?
+  var confirmedIntra: Bool {intraStatus=="confirmedIntra"}
   var binding: [Int64]?
   var protection: String?
   var rawKind: String?
@@ -101,7 +112,7 @@ struct Media: Codable {
     for line in details.components(separatedBy:"\n") { let fields=line.components(separatedBy:" · "); if fields.count > 2 && fields[1]=="video" { return fields[2].lowercased() } }; return ""
   }
   var sonyNativeHEVC: Bool { videoCodec=="hevc" && pixel=="yuv422p10le" && (protection ?? "").hasPrefix("Sony XAVC 原生 HEVC") }
-  var sidecarBytes: Int64 { (lrfBytes ?? 0) + (xmlBytes ?? 0) }
+  var sidecarBytes: Int64 { (lrfBytes ?? 0) + (xmlBytes ?? 0) + (cpfBytes ?? 0) }
 }
 struct Job: Identifiable, Codable {
   var id = UUID().uuidString
@@ -134,6 +145,7 @@ struct Library: Codable {
   var sidebarWidth: Double? = nil
   var english: Bool? = LanguagePolicy.defaultEnglish()
   var presets = Preset.initial, preferred = "auto"
+  var hfrPresetMigration: Bool? = nil
   var output =
     scoped
     ? scopeOutput.path
@@ -278,6 +290,10 @@ final class Studio: ObservableObject {
   @Published var mcpMessage = ""
   @Published var mcpPerforming = false
   @Published var mcpConfirm = false
+  @Published var confirmIntraRemoval=false
+  @Published var intraQueue=""
+  @Published var intraQueueName=""
+  @Published var intraIDs=Set<String>()
   var worker: Bridge?
   var configBlocked = false
   var scanning = false
@@ -342,6 +358,24 @@ final class Studio: ObservableObject {
   var currentQueueID: String { library.selectedQueueID ?? groups.first?.id ?? "default" }
   var visibleJobs: [Job] { library.jobs.filter { ($0.queueID ?? "default") == currentQueueID } }
   func queueName(_ id: String) -> String { id == "default" ? t("默认队列","Default queue") : groups.first{$0.id==id}?.name ?? id }
+  var currentIntraCount:Int {visibleJobs.filter{$0.media?.confirmedIntra==true}.count}
+  private var intraRows:[IntraQueueRow] {
+    library.jobs.map{IntraQueueRow(id:$0.id,queue:$0.queueID ?? "default",status:$0.status,confirmed:$0.media?.confirmedIntra==true)}
+  }
+  var currentIntraRemovable:Set<String> {removableIntraIDs(rows:intraRows,queue:currentQueueID,active:active)}
+  func removeConfirmedIntra(queue:String,planned:Set<String>) {
+    guard queue==currentQueueID,!transaction,!configBlocked else {
+      alert=t("队列已变化，请重新确认。","Queue changed. Review and confirm again.");return
+    }
+    let ids=removableIntraIDs(rows:intraRows,queue:queue,active:active,planned:planned)
+    guard !ids.isEmpty else {alert=t("没有仍可移除的帧内素材。","No remaining eligible intra-frame media.");return}
+    let previous=library
+    library.jobs.removeAll{ids.contains($0.id)}
+    do {try JSONEncoder().encode(library).write(to:config,options:.atomic)}
+    catch {library=previous;alert=error.localizedDescription;return}
+    if ids.contains(selected ?? "") {selected=visibleJobs.first?.id}
+    record(t("仅从队列移除 \(ids.count) 个已确认帧内素材，原片与附属文件保留。","Removed \(ids.count) confirmed intra-frame media from queue only; source and companions retained."))
+  }
   var currentQueueName: String { queueName(currentQueueID) }
   var currentQueueOverride: String? { scoped ? nil : groups.first{$0.id==currentQueueID}?.outputPath }
   func setQueueOutput(_ path: String?) {
@@ -429,6 +463,15 @@ final class Studio: ObservableObject {
         library = try JSONDecoder().decode(Library.self, from: Data(contentsOf: config))
       }
       if library.english == nil {library.english=LanguagePolicy.defaultEnglish()}
+      // Add only the new built-ins; preserve existing presets, custom values,
+      // queue jobs and the user's chosen default. Never recreate deleted older
+      // presets or overwrite an ID that already exists.
+      if library.hfrPresetMigration != true {
+        for id in ["hd-fast","hd-fast240","uhd-fast120"] {
+          if !library.presets.contains(where:{$0.id==id}),let p=Preset.initial.first(where:{$0.id==id}) {library.presets.append(p)}
+        }
+        library.hfrPresetMigration=true
+      }
       if scoped
         && (!outputAllowed(library.output)
           || !library.jobs.allSatisfy({ $0.url.path.hasPrefix(scopeRoot.path + "/") }))
@@ -443,7 +486,7 @@ final class Studio: ObservableObject {
         library.jobs[i].reason = "中断，请核对成品 / Interrupted. Check products before retry."
       }
       // Ignore old mistakenly queued attachments; never delete any underlying file.
-      library.jobs.removeAll { ["lrf","xml"].contains($0.url.pathExtension.lowercased()) }
+      library.jobs.removeAll { ["lrf","xml","cpf"].contains($0.url.pathExtension.lowercased()) }
       if library.queues == nil { library.queues = groups }
       if !groups.contains(where:{$0.id == currentQueueID}) { library.selectedQueueID=groups.first?.id }
       for i in library.jobs.indices where ["waiting","failed","cancelled"].contains(library.jobs[i].status) && !library.jobs[i].osv {
@@ -517,17 +560,15 @@ final class Studio: ObservableObject {
       let tag = (j.url.lastPathComponent + " " + m.device).lowercased()
       if tag.contains("action") || tag.contains("gopro") {
         key = "action"
-      } else if area <= hd * 1.25 {
-        key = "hd"
       } else {
-        key = m.fps <= 30.01 ? "uhd" : "fast"
+        key = automaticOrdinaryTier(fps:m.fps,area:area)
       }
     }
     var preset = library.presets.first { $0.id == key } ?? Preset.initial.first { $0.id == key }
       ?? library.presets[0]
     // Built-in default rates are reference tiers, not resolution constraints.
     // Manual selection and custom presets preserve the exact user-entered rate.
-    if automatic && !j.osv && !preset.custom && area > 0 && ["hd","uhd","fast"].contains(key) {
+    if automatic && !j.osv && !preset.custom && area > 0 && ["hd","hd-fast","hd-fast240","uhd","fast","uhd-fast120"].contains(key) {
       preset.rate = adaptiveOrdinaryRate(base: preset.rate, tier: key, area: area)
       preset.size = ""
     }
@@ -546,6 +587,7 @@ final class Studio: ObservableObject {
     let targetQueue = currentQueueID
     DispatchQueue.global().async {
       var files = [URL]()
+      var observedCPF = Set<URL>()
       for url in urls where url.isFileURL {
         guard (try? url.resourceValues(forKeys: [.volumeIsLocalKey]).volumeIsLocal) == true else {
           continue
@@ -561,7 +603,8 @@ final class Studio: ObservableObject {
                 list.skipDescendants()
                 continue
               }
-              if !["lrf","xml"].contains(u.pathExtension.lowercased()),
+              if u.pathExtension.lowercased()=="cpf" {observedCPF.insert(u);continue}
+              if !["lrf","xml","cpf"].contains(u.pathExtension.lowercased()),
                 (try? u.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
                   && (UTType(filenameExtension: u.pathExtension)?.conforms(to: .movie) == true
                     || ["osv", "mxf", "mkv", "avi", "mts", "webm", "ts", "crm", "braw", "r3d", "ari", "arx", "nev", "vrw", "cine", "rmf", "cri"].contains(
@@ -571,11 +614,25 @@ final class Studio: ObservableObject {
               }
             }
           }
-        } else if !["lrf","xml"].contains(url.pathExtension.lowercased()) {
+        } else if url.pathExtension.lowercased()=="cpf" { observedCPF.insert(url) }
+        else if !["lrf","xml","cpf"].contains(url.pathExtension.lowercased()) {
           files.append(url)
         }
       }
       let inputs = files.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+      var cpfReview=0
+      for (parent,profiles) in Dictionary(grouping:observedCPF,by:{$0.deletingLastPathComponent()}) {
+        guard let siblings=try? fm.contentsOfDirectory(at:parent,includingPropertiesForKeys:nil) else{cpfReview+=profiles.count;continue}
+        let grouped=Dictionary(grouping:siblings,by:{$0.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping.lowercased()})
+        for u in profiles {
+          let stem=u.deletingPathExtension().lastPathComponent
+          let relatives=grouped[stem.precomposedStringWithCanonicalMapping.lowercased()] ?? []
+          let possible=relatives.filter{["mp4","mov","crm","mxf"].contains($0.pathExtension.lowercased())}
+          let variants=relatives.filter{$0.pathExtension.lowercased()=="cpf"}
+          if possible.count != 1 || variants.count != 1 || possible.first?.deletingPathExtension().lastPathComponent != stem {cpfReview+=1}
+        }
+      }
+      let orphanCPF=cpfReview
       DispatchQueue.main.async { [self] in
         var seen = Set(library.jobs.map { $0.url.path })
         var first: String?
@@ -590,8 +647,9 @@ final class Studio: ObservableObject {
           save()
           scan()
         } else {
-          alert = t("没有新的视频。LRF 和 XML 会随主片输出，不单独入队。", "No new videos. LRF and XML companions follow primary media.")
+          alert = t("没有新的视频。LRF、XML 和 CPF 会随主片输出，不单独入队。", "No new videos. LRF, XML and CPF companions follow primary media.")
         }
+        if orphanCPF>0 { alert=t("有 \(orphanCPF) 个孤立或归属不明的 CPF，已保留，不入队；请核对同目录原名。","\(orphanCPF) orphan or ambiguous CPF companions retained and not queued; check their original names.") }
       }
     }
   }
@@ -733,6 +791,8 @@ final class Studio: ObservableObject {
           library.jobs[n].media?.lrfBytes = product.verified.output.lrfBytes
           library.jobs[n].media?.xmlFiles = product.verified.output.xmlFiles
           library.jobs[n].media?.xmlBytes = product.verified.output.xmlBytes
+          library.jobs[n].media?.cpfFiles = product.verified.output.cpfFiles
+          library.jobs[n].media?.cpfBytes = product.verified.output.cpfBytes
           record("REVIEW \(product.candidate) · \(bytes(product.verified.output.size))")
           refresh()
           playCompletionSound()

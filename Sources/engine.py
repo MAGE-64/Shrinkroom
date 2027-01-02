@@ -1,4 +1,6 @@
 """Local JSON-line bridge. No shell interpretation, external services or software video encoders."""
+import sys
+sys.dont_write_bytecode = True  # runtime bundle stays immutable
 import json, os, sys, re, hashlib, tempfile, signal, shutil, subprocess as sp, time, struct, math
 from fractions import Fraction as F
 from pathlib import Path
@@ -7,7 +9,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from vault import Vault, local, regular, stamp, identity, require, syncdir
 
 import sidecar
-import sony_native
+import sony_native,canon_native
 from source_codec_policy import effective_preset,requires_hevc,MESSAGE
 TOOLS=Path(__file__).resolve().parent/'FFmpeg'
 FF=str(TOOLS/'ffmpeg')
@@ -61,6 +63,11 @@ def raw_kind(p,v):
     return ''
 
 def protection(p,d):
+    if canon_native.recognized(p,d):
+        try:canon_native.qualify(p,d)
+        except (ValueError,OSError,KeyError,TypeError) as exc:return 'HOLD · Canon '+str(exc)
+        return 'Canon XFVC · 仅独立导出，保持 HEVC 10-bit 4:2:2 / Canon export only, preserve HEVC 10-bit 4:2:2'
+
     if p.suffix.lower()=='.osv':return ''
     tags=d['format'].get('tags',{})
     codecs={s.get('codec_tag_string','').lower() for s in d['streams']}
@@ -78,6 +85,18 @@ def protection(p,d):
         return 'HOLD · 非 OSV 配套 LRF 未验证 / Unverified non-OSV companion'
     return ''
 
+def intra_classification(p,d):
+    tracks=maintracks(d)
+    if len(tracks)!=1:return ('unknown','')
+    v=tracks[0];codec=str(v.get('codec_name') or '').lower();profile=str(v.get('profile') or '').strip().lower()
+    if raw_kind(p,v):return ('unknown','')
+    profiles={
+        'h264':{'high 10 intra','high 4:2:2 intra','high 4:4:4 intra','cavlc 4:4:4 intra'},
+        'hevc':{'main intra','main 10 intra','main 4:2:2 10 intra','main 4:4:4 intra','main 4:4:4 10 intra','main 4:4:4 12 intra'}}
+    if (profile in profiles.get(codec,set()) or codec=='dnxhd' or codec=='mjpeg' or
+         (codec=='prores' and v.get('codec_tag_string') in ('apco','apcs','apcn','apch','ap4h','ap4x'))):
+        return ('confirmedIntra',codec+' / '+str(v.get('profile') or v.get('codec_tag_string') or codec))
+    return ('unconfirmed' if codec else 'unknown','')
 def describe(p,d):
     rows=[]
     for s in d['streams']:
@@ -97,7 +116,9 @@ def describe(p,d):
     meta=d['format']
     lrf=sidecar.locate(p) if p.suffix.lower()=='.osv' else None
     xml=sidecar.locate_xml(p)
-    return dict(binding=regular(p),protection=protection(p,d),sourceCodec=x.get("codec_name",""),rawKind=raw_kind(p,x),path=str(p),lrfBytes=lrf.stat().st_size if lrf else 0,xmlFiles=[x.name for x in xml],xmlBytes=sum(x.stat().st_size for x in xml),size=p.stat().st_size,seconds=float(meta.get('duration',0)),
+    cpf=sidecar.locate_cpf(p)
+    intra,intraReason=intra_classification(p,d)
+    return dict(binding=regular(p),protection=protection(p,d),sourceCodec=x.get("codec_name",""),intraStatus=intra,intraReason=intraReason,rawKind=raw_kind(p,x),path=str(p),lrfBytes=lrf.stat().st_size if lrf else 0,xmlFiles=[x.name for x in xml],xmlBytes=sum(x.stat().st_size for x in xml),cpfFiles=[x.name for x in cpf],cpfBytes=sum(x.stat().st_size for x in cpf),size=p.stat().st_size,seconds=float(meta.get('duration',0)),
                 details='\n'.join(rows),width=x['width'],height=x['height'],fps=rate,
                 bitrate=sum(int(s.get('bit_rate',0)) for s in v)/1e6,
                 format=meta.get('format_long_name',''),pixel=x.get('pix_fmt','?'),
@@ -283,11 +304,11 @@ def verify(src,d,dst,osv,c,size,fps,pixel,orig_boxes):
             '时长不一致 / Duration mismatch')
     return dict(packets=x,camd=target[1:] if osv else [],output=describe(dst,result))
 
-def system_command(src,v,c,folder,dst,old,sony=False,strict_hevc=False):
+def system_command(src,v,c,folder,dst,old,sony=False,strict_hevc=False,strict_avc=False,video_only=False):
     cfg=dict(source=str(src),dest=str(dst),stamp=old,mode=c['mode'],pixel=c['pixel'] or v['pix_fmt'],codec=c['codec'],
              profile=c.get('proresProfile') or ('4444' if '444' in (c['pixel'] or v['pix_fmt']) else 'standard'),
              value=int(c['quality']) if c['mode']=='Quality' else (1 if c['mode']=='Profile' else round(c['rate']*1e6)),
-             speed=bool(c.get('speed')),sony=sony,strictHEVC=bool(strict_hevc),size=c.get('size',''),fps=c.get('fps',''))
+             speed=bool(c.get('speed')),sony=sony,strictHEVC=bool(strict_hevc),strictAVC=bool(strict_avc),videoOnly=bool(video_only),size=c.get('size',''),fps=c.get('fps',''))
     path=folder/'system-encode.json'
     with path.open('x') as f:json.dump(cfg,f)
     return [str(PYTHON),'-IB',str(TOOLS.parent/'system_encode.py'),str(path)]
@@ -364,7 +385,7 @@ def encode(base,q):
     global running
     src=local(q['path'])
     started=time.monotonic()
-    require(src.suffix.lower() not in ('.lrf','.xml'),'附属文件仅跟随视频 / Select primary media; sidecar is copy-only')
+    require(src.suffix.lower() not in ('.lrf','.xml','.cpf'),'附属文件仅跟随视频 / Select primary media; sidecar is copy-only')
     old=stamp(src)
     if q.get('binding'):require(old[:4]==q['binding'],'HOLD · 源文件已变更，请重新添加 / Reimport changed source')
     d=info(src)
@@ -375,9 +396,11 @@ def encode(base,q):
     require(src.suffix.lower() in ('.osv','.mp4','.mov'),'仅分析，暂不支持此容器 / Inspect only')
     pair=sidecar.snapshot(src) if osv else None
     xmlBefore=sidecar.xml_snapshot(src) if not osv else []
+    cpfBefore=sidecar.cpf_snapshot(src) if not osv else []
     require(not summary['protection'].startswith('HOLD'),summary['protection'])
     sony=not osv and sony_native.recognized(src,d)
-    orig=None if sony else container(src,osv)
+    canon=not osv and canon_native.recognized(src,d)
+    orig=None if sony or canon else container(src,osv)
     c=dict(q['preset'],gop=0)
     require(not c['size'] or c.get('custom') is True,'只允许开启自定义后缩放 / Enable custom processing before resizing')
     v=maintracks(d)[0]
@@ -394,7 +417,8 @@ def encode(base,q):
         require(osv or (summary['bitrate']>c['rate'] and v.get('pix_fmt') in FORMATS['hevc']
                 and v['codec_name'] in ('hevc','h264','prores')),
                 '低码率或特殊素材，请明确选自定义 / Select Custom for low bitrate or special inputs')
-    if sony:return sony_native.encode(sys.modules[__name__],base,q,src,d,old,c,xmlBefore,started,policy_receipt)
+    if sony:return sony_native.encode(sys.modules[__name__],base,q,src,d,old,c,xmlBefore,cpfBefore,started,policy_receipt)
+    if canon:return canon_native.encode(sys.modules[__name__],base,q,src,d,old,c,xmlBefore,cpfBefore,started,policy_receipt)
     out=local(q['output'])
     require(out.is_dir(),'请选择输出目录 / Choose an output directory')
     estimate=summary['seconds']*c['rate']*125000*(2 if osv else 1)
@@ -402,7 +426,7 @@ def encode(base,q):
     other=max(0,summary['size']-summary['seconds']*video_bps/8) if video_bps else summary['size']
     estimate=estimate+other
     if c['mode'] not in ('ABR','CBR'): estimate=max(estimate,summary['size'])
-    required=int((pair['stamp'][2] if pair else 0)+sum(x['stamp'][2] for x in xmlBefore)+estimate*(4 if osv else 2.2)+(summary['size'] if osv or v.get('codec_tag_string')=='hev1' else 0)+128*1024**2)
+    required=int((pair['stamp'][2] if pair else 0)+sum(x['stamp'][2] for x in xmlBefore+cpfBefore)+estimate*(4 if osv else 2.2)+(summary['size'] if osv or v.get('codec_tag_string')=='hev1' else 0)+128*1024**2)
     available=shutil.disk_usage(out).free-256*1024**2
     require(available>required,f'输出盘空间不足 / Output volume space: need ~{required/1e9:.2f} GB; available {available/1e9:.2f} GB (estimate)')
     folder=out/('Archive-'+time.strftime('%Y%m%d-%H%M%S')+'-'+os.urandom(5).hex())
@@ -459,10 +483,11 @@ def encode(base,q):
         pairInfo=sidecar.export(src,dst,pair)
     else:
         xmlInfo=sidecar.export_xml(src,dst,xmlBefore)
+        cpfInfo=sidecar.export_cpf(src,dst,cpfBefore)
     binding=regular(dst)
     verified=verify(src,d,dst,osv,c,size,fps,pixel,orig)
     if osv:verified['lrf']=pairInfo
-    else:verified['xml']=xmlInfo
+    else:verified.update(xml=xmlInfo,cpf=cpfInfo)
     verified['retimed']=bool(c['fps'])
     if policy_receipt:verified['codecPolicyReceipt']=policy_receipt
     if c['codec']=='prores' and c.get('proresProfile')=='lt':
@@ -502,7 +527,7 @@ def dispatch(base,q):
     if op=='inspect':
         p=local(q['path'])
         regular(p)
-        require(p.suffix.lower() not in ('.lrf','.xml'),'附属文件仅跟随视频 / Select primary media; sidecar is copy-only')
+        require(p.suffix.lower() not in ('.lrf','.xml','.cpf'),'附属文件仅跟随视频 / Select primary media; sidecar is copy-only')
         result=describe(p,info(p))
         import directory_record
         try:directory_record.observe_inspection(p,result)

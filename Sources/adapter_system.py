@@ -1,3 +1,5 @@
+import sys
+sys.dont_write_bytecode = True  # runtime bundle stays immutable
 # Derived from verified 20261231 adapter. Accept only a bound v0.2.0 invocation.
 import os,sys,stat,subprocess,re,json,time
 from pathlib import Path

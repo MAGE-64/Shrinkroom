@@ -239,6 +239,21 @@ struct Main: View {
             Text(t("普通 H.264 10-bit 4:2:2 自动输出 H.265 10-bit 4:2:2；强制 H.264 冲突则拒绝。OSV 保持原生格式。","Ordinary H.264 10-bit 4:2:2 uses H.265 10-bit 4:2:2; forced H.264 conflicts are rejected. OSV stays native."))
               .font(.system(size:11)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
           }
+          if s.currentIntraCount>0 {
+            VStack(alignment:.leading,spacing:UIGrid.tight) {
+              Label(t("已确认帧内素材 · \(s.currentIntraCount) 条","Confirmed intra-frame · \(s.currentIntraCount)"),systemImage:"exclamationmark.triangle").font(.system(size:13,weight:.semibold)).foregroundStyle(.orange)
+              Text(t("普通 AVC/HEVC 重编码可能改为帧间。可移除 \(s.currentIntraRemovable.count) 条；不影响已完成或正在处理的素材。","Normal AVC/HEVC re-encoding may use inter-frame compression. \(s.currentIntraRemovable.count) eligible; active and completed jobs remain.")).font(.system(size:11)).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+              Button(t("移除全部帧内素材","Remove all intra-frame media")) {
+                s.intraQueue=s.currentQueueID;s.intraQueueName=s.currentQueueName;s.intraIDs=s.currentIntraRemovable;s.confirmIntraRemoval=true
+              }.controlSize(.small).disabled(s.currentIntraRemovable.isEmpty || s.transaction)
+                .confirmationDialog(t("仅从当前队列移除？","Remove from this queue only?"),isPresented:$s.confirmIntraRemoval,titleVisibility:.visible) {
+                  Button(t("移除 \(s.intraIDs.count) 条","Remove \(s.intraIDs.count) items")) {s.removeConfirmedIntra(queue:s.intraQueue,planned:s.intraIDs)}
+                  Button(t("取消","Cancel"),role:.cancel){}
+                } message: {
+                  Text(t("从“\(s.intraQueueName)”移除尚未处理的已确认帧内主片。原片及 CPF、XML、LRF 等关联文件均保留在磁盘；正在处理和已完成任务不变。","Remove eligible confirmed intra-frame clips from “\(s.intraQueueName)”. Source and CPF, XML, LRF companions stay on disk; active and completed jobs remain."))
+                }
+            }
+          }
           Button { s.choose() } label: {
             Label(t("添加素材", "Add media"), systemImage:"plus").frame(maxWidth:.infinity)
           }.buttonStyle(.borderedProminent).keyboardShortcut("o")
@@ -267,7 +282,7 @@ struct Main: View {
             ).fixedSize(horizontal:false,vertical:true)
             if let m = j.media, m.sidecarBytes > 0 {
               let files = (m.lrfBytes ?? 0) > 0 ? ["LRF"] : []
-              Text((j.status == "done" ? t("已随片输出：","Output with clip: ") : t("已附：","Attached: ")) + (files + (m.xmlFiles ?? [])).joined(separator:s.en ? ", " : "、"))
+              Text((j.status == "done" ? t("已随片输出：","Output with clip: ") : t("已附：","Attached: ")) + (files + (m.xmlFiles ?? []) + (m.cpfFiles ?? [])).joined(separator:s.en ? ", " : "、"))
                 .font(.system(size:11)).foregroundStyle(j.status == "done" ? Color.teal : Color.secondary).fixedSize(horizontal:false,vertical:true)
             }
             if j.status == "running" { ProgressView(value: j.progress) }
@@ -429,6 +444,8 @@ struct Main: View {
           Divider()
           DisclosureGroup(t("查看素材技术规格", "Show media technical details")) { Text(m.details).font(.system(size:13,design:.monospaced)).lineSpacing(UIGrid.tight).textSelection(.enabled) }
           if let xml=m.xmlFiles, !xml.isEmpty { Label((j.status=="done" ? t("已随片输出 XML：","XML output with clip: ") : t("已附 XML：","Attached XML: ")) + xml.joined(separator:", "),systemImage:"paperclip").font(.system(size:13)).foregroundStyle(j.status=="done" ? Color.teal : Color.secondary) }
+          if let cpf=m.cpfFiles, !cpf.isEmpty { Label((j.status=="done" ? t("已随片输出 CPF：","CPF output with clip: ") : t("已附带 CPF：","Attached CPF: ")) + cpf.joined(separator:", "),systemImage:"paperclip").font(.system(size:13)).foregroundStyle(j.status=="done" ? Color.teal : Color.secondary) }
+          if m.confirmedIntra {Label(t("已确认帧内编码","Confirmed intra-frame encoding"),systemImage:"exclamationmark.triangle").font(.system(size:13)).foregroundStyle(.orange)}
         }.panel()
         if let n = j.actual ?? j.estimate {
           HStack {
@@ -488,6 +505,8 @@ struct Main: View {
     let outputLRF = jobs.filter { $0.actual != nil }.compactMap { $0.media?.lrfBytes }.reduce(0, +)
     let sourceXML = jobs.compactMap { $0.media?.xmlBytes }.reduce(0,+)
     let outputXML = jobs.filter { $0.actual != nil }.compactMap { $0.media?.xmlBytes }.reduce(0,+)
+    let sourceCPF = jobs.compactMap { $0.media?.cpfBytes }.reduce(0,+)
+    let outputCPF = jobs.filter { $0.actual != nil }.compactMap { $0.media?.cpfBytes }.reduce(0,+)
     let pendingVideo = jobs.filter { $0.actual == nil && ["waiting","running"].contains($0.status) }.compactMap { $0.estimate }.reduce(0,+)
     let held = s.products.map(\.heldBackupBytes).reduce(0,+)
     let retired = s.products.compactMap(\.retiredLogicalBytes).reduce(0,+)
@@ -526,7 +545,7 @@ struct Main: View {
         }.font(.system(size:13)).monospacedDigit()
         ProgressView(value:run?.progress ?? 0).tint(.teal)
         HStack {
-          Text(t("附属文件 ", "Companions ") + bytes(sourceLRF+sourceXML) + " → " + bytes(outputLRF+outputXML))
+          Text(t("附属文件 ", "Companions ") + bytes(sourceLRF+sourceXML+sourceCPF) + " → " + bytes(outputLRF+outputXML+outputCPF))
           Text(t("待编码估算", "Pending video est.") + " " + bytes(pendingVideo))
           Text(t("回退/恢复副本", "Transaction copies") + " " + bytes(held))
           Text(t("已清退原片(逻辑)", "Retired originals (logical)") + " " + bytes(retired))
@@ -634,6 +653,7 @@ struct Main: View {
           DisclosureGroup(t("成品技术规格", "Output details")) {
             if p.source.lowercased().hasSuffix(".osv") { companion(p.verified.output) }
             if let xml=p.verified.output.xmlFiles, !xml.isEmpty { Label(t("已随片输出 XML：","XML output with clip: ") + xml.joined(separator:", "),systemImage:"paperclip").foregroundStyle(.teal) }
+            if let cpf=p.verified.output.cpfFiles, !cpf.isEmpty { Label(t("已随片输出 CPF：","CPF output with clip: ") + cpf.joined(separator:", "),systemImage:"paperclip").foregroundStyle(.teal) }
             Text(p.verified.output.details).font(.system(size:11)).textSelection(.enabled)
           }
           if let w = p.warning { Text(w).foregroundStyle(.orange) }
@@ -787,7 +807,7 @@ struct Main: View {
 @main struct ArchiveStudio: App {
   @StateObject var studio = Studio()
   var body: some Scene {
-    Window("缩印室 · Shrinkroom 0.7.10", id: "studio") {
+    Window("缩印室 · Shrinkroom 0.7.11", id: "studio") {
       Main(s: studio)
         .preferredColorScheme(studio.library.appearance == "dark" ? .dark : studio.library.appearance == "light" ? .light : nil)
         .onAppear {
@@ -795,7 +815,7 @@ struct Main: View {
           if !scoped && !demo && !pipeMode {studio.updates.checkIfDue()}
           if demo && CommandLine.arguments.contains("--compact-test") {
             DispatchQueue.main.async {
-              if let w=NSApp.windows.first(where:{$0.title.contains("0.7.10")}) {
+              if let w=NSApp.windows.first(where:{$0.title.contains("0.7.11")}) {
                 w.setContentSize(NSSize(width:1030,height:670));w.center()
               }
             }
