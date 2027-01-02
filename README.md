@@ -24,7 +24,7 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 
 ## 0.7.9 Mac 转码规则 / Mac transcode rules
 
-![缩印室 0.7.9 Mac 转码规则](docs/transcode-rules-zh.png)
+![缩印室 0.7.9 Mac 转码规则](https://raw.githubusercontent.com/MAGE-64/Shrinkroom/212a78c6ab5b79088bbeadfe093e300950c07e43/docs/transcode-rules-zh.png)
 
 缩印室 0.7.9 Mac 转码及归档规则。
 
