@@ -6,7 +6,8 @@ archive=$1
 cd gpac-26.07.0
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export PKG_CONFIG=/usr/bin/false
-./configure --prefix=/usr/local --isomedia-only --use-ffmpeg=no --use-ssl=no --use-sdl=no --use-jpeg=no --use-png=no --use-openjpeg=no --use-freetype=no --use-theora=no --use-vorbis=no --use-nghttp2=no --use-lzma=no
+export MACOSX_DEPLOYMENT_TARGET=14.0
+./configure --prefix=/usr/local --extra-cflags=-mmacosx-version-min=14.0 --extra-ldflags=-mmacosx-version-min=14.0 --isomedia-only --use-ffmpeg=no --use-ssl=no --use-sdl=no --use-jpeg=no --use-png=no --use-openjpeg=no --use-freetype=no --use-theora=no --use-vorbis=no --use-nghttp2=no --use-lzma=no
 make -j4
 mkdir -p ../GPAC/bin ../GPAC/lib
 cp bin/gcc/MP4Box ../GPAC/bin/

@@ -1,6 +1,20 @@
-# Shrinkroom 0.7.6 portable arm64 build
+# 0.7.9 compatibility build — actual macOS 15 runtime pending
 
-Runtime requirements for the released 0.7.8 bundle: supported Apple Silicon macOS 27.3+ (FFmpeg and GPAC runtime dependency minimum); no Homebrew, no Python installation, no GPAC installation, no OSV installation. DaVinci Resolve is separately installed and licensed by the user and only needed for supported RAW formats. Codex/DeepSeek Harness are optional MCP caller clients; ordinary GUI/CLI is independent. Generic MCP configuration is generated without an installed client. No live private GitHub credential or remote release is needed for local use. Do not use this evidence as a patent clearance or notarization claim.
+This release build uses explicit macOS 15.0 deployment targets for project Swift and minimum app version; the already rebuilt FFmpeg and GPAC use explicit 14.0 targets, compatible with the intended 15.0 floor. OSV2MKV/Python remain unchanged at 11.0 targets. macOS 15.0 is the planned minimum, not yet qualified on a physical machine running that OS. Actual M1 Pro macOS 27.3 tests and static Mach-O review do not replace testing on macOS 15. The build does not add software H.264/HEVC/ProRes/RAW/AAC decoder implementations or change prior rights constraints.
+
+## 0.7.9 rebuilt runtime evidence
+
+Same existing source archives and licenses, explicit compiler/linker deployment min 14.0 for FFmpeg/GPAC. Swift App/helpers and Info.plist use 15.0. Runtime minimum is determined by the complete package. New hashes (after ad-hoc signatures):
+- FFmpeg: a4596397df1b05753cd44a4de14f2b0d7192536dddb0c08c704de747f90f7bde
+- FFprobe: f2ecf040b5562b442886191940abd5f07a0fb33215bba43843eb257f59b50693
+- GPAC MP4Box: f4ae5fdfd655acb8dd15d70916d09d804f2dde6af499fe7298e60a933d6abd3c
+- GPAC libgpac: fb94b0aac78a6c24dae55cfaec49e6f3b2525e7f72ca10004d00687432c353eb
+
+FFmpeg old/new inventories were compared and exactly equal (485 decoder inventory entries and 171 encoder inventory entries by name; includes coded inventory records); disabled H.264/HEVC/ProRes/RAW/AAC decoders and software ProRes/AAC encoders stay absent. Rebuild recipes and observed configure files are updated in the corresponding runtime folders. The historical 0.7.6/0.7.8 binary hashes below are reference only, not these rebuilds. The corresponding existing source/license package and updated recipes/configuration are linked in docs/runtime-build/README.md; do not reuse the old binary build configuration.
+
+# Historical Shrinkroom 0.7.6 portable arm64 build
+
+Runtime requirements: supported Apple Silicon macOS 27.0+; no Homebrew, no Python installation, no GPAC installation, no OSV installation. DaVinci Resolve is separately installed and licensed by the user and only needed for supported RAW formats. Codex/DeepSeek Harness are optional MCP caller clients; ordinary GUI/CLI is independent. Generic MCP configuration is generated without an installed client. No live private GitHub credential or remote release is needed for local use. Do not use this evidence as a patent clearance or notarization claim.
 
 ## Exact components and build provenance
 

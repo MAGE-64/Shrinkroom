@@ -3,9 +3,9 @@
 > **Shrinkroom for Mac**  
 > **缩印室 Mac 版**
 >
-> Apple Silicon macOS 27.3+ only (arm64). Windows is not supported; there is no Windows version or workaround. Intel Mac and older macOS are not supported by this build.
+> Apple Silicon (arm64), macOS 15.0+ build target. Tested on M1 Pro macOS 27.3; macOS 15 actual end-to-end runtime qualification is pending. Windows is not supported; there is no Windows version or workaround. Intel Mac and older macOS are not supported by this build.
 >
-> 仅支持 Apple Silicon 芯片的 Mac（macOS 27.3 或更高版本）；当前完全不支持 Windows，也不提供 Windows 版本或替代安装方法。Intel Mac 与更早 macOS 不受此构建支持。
+> 仅支持 Apple Silicon 芯片的 Mac；最低构建目标 macOS 15.0，目前 M1 Pro/macOS 27.3 实测，macOS 15 全链路实机验收仍待完成；当前完全不支持 Windows，也不提供 Windows 版本或替代安装方法。Intel Mac 与更早 macOS 不受此构建支持。
 
 A local-first Apple silicon macOS video archiving workspace, designed for field editing and preserving the information needed for later post-production.
 
@@ -18,19 +18,29 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 >
 > 1.0 之前的开发正式版本；安装器及对应第三方源码通过 GitHub Releases 下载。
 
-> **Compatibility clarification:** The currently released 0.7.8 DMG requires macOS 27.3 because its bundled FFmpeg and GPAC executables/libraries target 27.3. Lower macOS versions are not yet qualified. The tagged installer is unchanged.
+> **Compatibility clarification:** The previous 0.7.8 DMG requires macOS 27.3 because its bundled FFmpeg and GPAC executables/libraries target 27.3. Its tagged installer is unchanged. The new 0.7.9 uses the build target explained below.
 >
-> **兼容说明：** 当前已发行 0.7.8 安装包内置 FFmpeg 与 GPAC 组件的最低系统版本为 macOS 27.3，旧系统尚未实测通过。目前未更换原发行安装包。
+> **兼容说明：** 历史已发行 0.7.8 安装包内置 FFmpeg 与 GPAC 组件最低为 macOS 27.3；该历史安装包未改。新版 0.7.9 构建目标见下文。
 
-## 0.7.8 Mac 转码规则 / Mac transcode rules
+## 0.7.9 Mac 转码规则 / Mac transcode rules
 
-![缩印室 0.7.8 Mac 转码规则](https://raw.githubusercontent.com/MAGE-64/Shrinkroom/8bb9a11650a33ce4fd4b07d57a45686b892fcf3f/docs/transcode-rules-zh.png)
+![缩印室 0.7.9 Mac 转码规则](docs/transcode-rules-zh.png)
 
-缩印室 0.7.8 Mac 转码及归档规则。
+缩印室 0.7.9 Mac 转码及归档规则。
 
-Shrinkroom 0.7.8 Mac conversion and archival rules.
+Shrinkroom 0.7.9 Mac conversion and archival rules.
 
 Created by MAGE64
+
+## 0.7.9 compatibility and release status / 0.7.9 兼容说明
+
+The minimum build target is Apple Silicon macOS 15.0. All 83 arm64 Mach-O entries in the installer have deployment targets no higher than 15.0 (five project components at 15.0, four rebuilt FFmpeg/GPAC components at 14.0, and 74 unchanged Python/OSV components at 11.0). Actual hardware, UI and lightweight media regressions were performed on M1 Pro macOS 27.3. Complete end-to-end execution on a real macOS 15 machine remains unverified. Users testing that OS may report their experience; not every macOS 15 configuration is claimed as qualified.
+
+最低构建目标为 Apple Silicon macOS 15.0；安装包内全部 83 个 arm64 Mach-O 的最低构建目标不高于15.0（5个自有组件15.0，4个重编FFmpeg/GPAC组件14.0，74个未改Python/OSV组件11.0）。实际硬件、界面与轻量媒体回归在M1 Pro/macOS 27.3运行。macOS 15 实机尚未完成完整端到端验收，欢迎实际测试者反馈；不宣称所有 macOS 15 配置已经实测支持。
+
+The rebuilt third-party executables are not binary-identical to 0.7.8. Exact existing corresponding source archives and licenses are unchanged; updated deployment recipes and build configuration are available in [docs/runtime-build](docs/runtime-build). The existing third-party source/notice release asset and SHA are linked below.
+
+本次重编第三方二进制与 0.7.8 不同。对应源代码版本及许可证保持不变；新增部署构建配方及配置见 [docs/runtime-build](docs/runtime-build)。现有第三方对应源码/许可包及SHA见下文。
 
 ## Scope / 功能
 - 支持多素材队列、原目录旁或逐队列输出及明确的编码参数。  
@@ -52,16 +62,16 @@ Created by MAGE64
 
 | Platform<br>平台 | Status<br>状态 |
 |---|---|
-| Apple Silicon Mac (arm64), macOS 27.3+ | Supported build; tested on M1 Pro macOS 27.3<br>本版已在 M1 Pro / macOS 27.3 实测 |
+| Apple Silicon Mac (arm64), macOS 15.0+ | Build target; tested on M1 Pro macOS 27.3; macOS 15 runtime pending<br>本版构建目标15.0；M1 Pro/macOS 27.3 已实测，macOS 15 实机待验 |
 | Intel Mac (x86_64) | Not supported<br>不支持 |
-| macOS below 27.3 | Not qualified for this release<br>本版不支持 |
+| macOS below 15.0 | Not supported by this build<br>本版不支持 |
 | Windows (all architectures) | **Not supported**<br>**完全不支持** |
 | Linux, Android, iOS | Not supported<br>不支持 |
 
 ## Build and compatibility
-0.7.8 verified minimum runtime: Apple Silicon (arm64) macOS 27.3+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The unchanged 0.7.5 media pipeline was verified on the developer's M1 Pro; 0.7.6 retests the public updater. The app was previously verified with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
+0.7.8 historical verified minimum runtime: Apple Silicon (arm64) macOS 27.3+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The unchanged 0.7.5 media pipeline was verified on the developer's M1 Pro; 0.7.6 retests the public updater. The app was previously verified with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
 
-0.7.8 实际最低运行版本为 Apple Silicon Mac（arm64）macOS 27.3 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。未改变的 0.7.5 媒体链路已在 M1 Pro 实测；0.7.6 直接重测公开更新。此前已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
+0.7.8 历史发行包实际最低运行版本为 Apple Silicon Mac（arm64）macOS 27.3 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。未改变的 0.7.5 媒体链路已在 M1 Pro 实测；0.7.6 直接重测公开更新。此前已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
 
 ## Privacy and safety
 Local processing. No source material or media logs are sent to GitHub by the update checker. Internet access is used only for explicitly enabled/manually requested update checks and user-requested downloads. Originals are not silently replaced or deleted; generated output deletion is scoped; separate undo/retirement and verification rules apply.
@@ -123,7 +133,7 @@ For qualified ordinary AVC `yuv422p10le` (including Canon and qualified Sony XAV
 
 RAW conversion remains export-only until the separate qualified, explicitly confirmed archival workflow passes decoded quality and isolated Resolve actual path replacement tests. Eligible RAW may be moved to a same-volume protected backup; a legitimate MOV is installed at the same stem in the original folder. Production project relinking is manual; RAW ISO/white balance/development controls are not retained. A separate post-install relink and irreversible confirmation are mandatory before protected RAW deletion. Unknown or unsupported formats, same-extension RAW and failed evidence remain export-only. No automatic original deletion.
 
-RAW 默认仅独立导出。仅符合专门资格、画质验证和真实隔离达芬奇重连后，才可由用户明确确认归档替换；原 RAW 同卷保护备份、原目录同名合法 MOV，正式工程须手动重新链接。RAW ISO、白平衡、显影控制无法保留。落地后须再次真实重连验收及单独不可逆确认方可清退。0.7.8 正式转码规则图见本文上方。
+RAW 默认仅独立导出。仅符合专门资格、画质验证和真实隔离达芬奇重连后，才可由用户明确确认归档替换；原 RAW 同卷保护备份、原目录同名合法 MOV，正式工程须手动重新链接。RAW ISO、白平衡、显影控制无法保留。落地后须再次真实重连验收及单独不可逆确认方可清退。当前转码规则图见本文上方。
 
 RAW archival eligibility has no forced size-reduction or target bitrate threshold. Even equal/larger qualified ProRes MOV may be explicitly chosen for editing convenience after all technical, quality and actual relink gates pass. Source/output sizes and difference are shown before the user decides. Ordinary video low-bitrate protection is unchanged.
 

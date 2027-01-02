@@ -1,0 +1,30 @@
+ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers
+  built with Apple clang version 21.0.0 (clang-2100.5.3.3)
+  configuration: --cc=clang --extra-cflags='-mmacosx-version-min=14.0' --extra-ldflags='-mmacosx-version-min=14.0' --disable-autodetect --disable-gpl --disable-nonfree --disable-ffplay --disable-doc --disable-debug --disable-network --enable-videotoolbox --enable-audiotoolbox --disable-shared --enable-static --disable-encoder='prores,prores_aw,prores_ks,aac' --disable-decoder='h264,hevc,prores,prores_raw,aac,aac_fixed,aac_latm'
+  libavutil      61.  1.102 / 61.  1.102
+  libavcodec     63.  1.102 / 63.  1.102
+  libavformat    63.  1.102 / 63.  1.102
+  libavdevice    63.  1.102 / 63.  1.102
+  libavfilter    12.  1.102 / 12.  1.102
+  libswscale     10.  1.102 / 10.  1.102
+  libswresample   7.  1.102 /  7.  1.102
+
+  configuration:
+    --cc=clang
+    --extra-cflags='-mmacosx-version-min=14.0'
+    --extra-ldflags='-mmacosx-version-min=14.0'
+    --disable-autodetect
+    --disable-gpl
+    --disable-nonfree
+    --disable-ffplay
+    --disable-doc
+    --disable-debug
+    --disable-network
+    --enable-videotoolbox
+    --enable-audiotoolbox
+    --disable-shared
+    --enable-static
+    --disable-encoder='prores,prores_aw,prores_ks,aac'
+    --disable-decoder='h264,hevc,prores,prores_raw,aac,aac_fixed,aac_latm'
+
+Exiting with exit code 0

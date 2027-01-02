@@ -739,7 +739,7 @@ struct Main: View {
               Image(systemName: installed ? "checkmark.circle" : "exclamationmark.circle").foregroundStyle(installed ? Color.green : Color.orange)
               Text(installed ? t("已检测到本机达芬奇及其接口（不代表所有格式已验收）", "Local Resolve and interface detected (not all formats verified)") : t("未检测到所需达芬奇及接口，相关 RAW 将暂停并提示", "Required Resolve/interface not detected; dependent RAW jobs will be held."))
             }.font(.system(size:13))
-            Text(t("缩印室不内置达芬奇的专有解码器。相关格式、版本和许可取决于本机安装。使用中的达芬奇不会被强制退出。输出视频仍使用 VideoToolbox 硬件编码。RAW 默认仅导出；合格 RAW 可经独立验证与明确确认归档替换。", "Shrinkroom does not bundle Resolve's proprietary decoders. Format support depends on the installed version and license. An active Resolve session is never forcibly closed. Output is hardware-encoded with VideoToolbox; original RAW is never replaced.")).font(.system(size:11)).foregroundStyle(.secondary)
+            Text(t("缩印室不内置达芬奇的专有解码器。相关格式、版本和许可取决于本机安装。使用中的达芬奇不会被强制退出。输出视频仍使用 VideoToolbox 硬件编码。RAW 默认仅导出；合格 RAW 可经独立验证与明确确认归档替换。", "Shrinkroom does not bundle Resolve's proprietary decoders. Format support depends on the installed version and license. An active Resolve session is never forcibly closed. Output is hardware-encoded with VideoToolbox. RAW exports by default; qualified RAW may enter separately verified and explicitly confirmed archival replacement.")).font(.system(size:11)).foregroundStyle(.secondary)
           }.frame(maxWidth: .infinity, alignment: .leading).panel()
         }.frame(maxWidth:.infinity,alignment:.topLeading).reportSettingsHeight("left")
         VStack(alignment:.leading, spacing:UIGrid.section) {
@@ -787,7 +787,7 @@ struct Main: View {
 @main struct ArchiveStudio: App {
   @StateObject var studio = Studio()
   var body: some Scene {
-    Window("缩印室 · Shrinkroom 0.7.8", id: "studio") {
+    Window("缩印室 · Shrinkroom 0.7.9", id: "studio") {
       Main(s: studio)
         .preferredColorScheme(studio.library.appearance == "dark" ? .dark : studio.library.appearance == "light" ? .light : nil)
         .onAppear {
@@ -795,7 +795,7 @@ struct Main: View {
           if !scoped && !demo && !pipeMode {studio.updates.checkIfDue()}
           if demo && CommandLine.arguments.contains("--compact-test") {
             DispatchQueue.main.async {
-              if let w=NSApp.windows.first(where:{$0.title.contains("0.7.8")}) {
+              if let w=NSApp.windows.first(where:{$0.title.contains("0.7.9")}) {
                 w.setContentSize(NSSize(width:1030,height:670));w.center()
               }
             }

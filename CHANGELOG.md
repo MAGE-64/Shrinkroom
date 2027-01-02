@@ -1,3 +1,9 @@
+# 0.7.9
+- Apple Silicon macOS 15.0 minimum build target; actual 27.3 host tests passed, macOS 15 real-system qualification pending.
+- Apple Silicon macOS 15.0 最低构建目标；27.3 实机通过，macOS 15 完整实机验收待完成。
+- Updated FFmpeg and GPAC deployment builds using identical existing source and codec selection; settings credit Created by MAGE64.
+- 复用既有源码及编解码器选择，重编FFmpeg/GPAC；设置页显示 Created by MAGE64。
+
 # 0.7.8
 - Qualified Canon CRM and Sony X-OCN → ProRes LT archival workflow: actual quality and isolated relink gates, same-volume RAW backup, genuine same-stem MOV, restore and independent deletion confirmation. No forced size-savings threshold.
 - 已核定的佳能 CRM、Sony X-OCN 的独立显影 ProRes LT 可由用户选择归档替换；真实画质、隔离重连、回退与再次确认清退。用户自行取舍尺寸收益。
