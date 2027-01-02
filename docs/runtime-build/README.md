@@ -1,3 +1,9 @@
+## 0.7.10 runtime reuse
+
+The included FFmpeg (11 files), GPAC (8), Python (668) and OSV2MKV (164) runtime trees are byte-identical to the signed 0.7.9 installation. Use the existing corresponding source archives, notices, and 0.7.9 deployment recipes below. No runtime codec selection or third-party binary changed.
+
+0.7.10 内置上述第三方运行时与正式0.7.9逐文件SHA一致，继续使用以下对应源代码、许可与构建配方。
+
 # Shrinkroom 0.7.9 corresponding runtime build records
 
 FFmpeg / FFprobe 9.0.2 and GPAC 26.07.0 use the same exact existing upstream source archives and LGPL licenses as the earlier package, rebuilt with explicit macOS 14.0 compiler/linker deployment options. The project App and helpers target macOS 15.0. These rebuilt binaries are not identical to the old 0.7.6 or 0.7.8 binaries.

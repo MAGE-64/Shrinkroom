@@ -28,6 +28,12 @@ def main():
         codec={'proxy':'proresProxy','lt':'proresLT','standard':'proresStandard','hq':'proresHQ','4444':'prores4444','xq':'proresXQ'}.get(cfg.get('profile'))
         require(codec is not None,'System bridge unqualified ProRes profile')
     rate=int(cfg['value'])
+    strict=cfg.get('strictHEVC',False)
+    if strict:
+        import sony_guard
+        require(cfg.get('sony') is True and sony_guard.hevc_source(d) and v.get('pix_fmt')=='yuv422p10le' and cfg['pixel']=='yuv422p10le' and cfg['codec']=='hevc' and not cfg.get('size') and not cfg.get('fps'),'Strict Sony hardware decode scope')
+        sony_guard.qualify(d)
+        sony_guard.structure(src,native_hevc=True)
     require(len(api.maintracks(d))==1,'System bridge only single-video ordinary/Sony')
     def scan(path,selector='v:0'):
         a=json.loads(api.run([api.FP,'-v','error','-protocol_whitelist','file','-select_streams',selector,'-show_packets','-show_streams','-show_data_hash','SHA256','-show_entries','packet=pts,dts,duration,size,data_hash:stream=time_base','-of','json',path]))
@@ -50,11 +56,17 @@ def main():
     size=cfg.get('size')
     width,height=(map(int,size.split('x')) if size else (None,None))
     plan=system_timeline.plan(ticks,cfg.get('fps'),width,height)
+    if strict:
+        # Keep the original compressed decode order and DTS in the strict plan.
+        # AVAssetReader may shift both timestamps by one edit-list constant.
+        plan['compressed']=[dict(pts=int(q['pts']),dts=int(q['dts']),duration=int(q['duration']),scale=tb.denominator) for q in packets]
     timing=folder/'system-timing.json'
     with timing.open('x') as f:json.dump(plan,f)
     target_ticks=plan['outputs'];target_scale=target_ticks[0]['scale']
     video=folder/'system-video.mov'
-    call([str(HERE/'SystemVideoEncode'),str(decode_input),'0',pixel,codec,str(rate),str(video),str(timing),mode,'1' if cfg.get('speed') else '0'])
+    cmd=[str(HERE/'SystemVideoEncode'),str(decode_input),'0',pixel,codec,str(rate),str(video),str(timing),mode,'1' if cfg.get('speed') else '0']
+    if strict:cmd.append('strict-hevc')
+    call(cmd)
     encoded=api.info(video);ev=api.maintracks(encoded)[0]
     require(ev.get('pix_fmt')==cfg['pixel'] and ev.get('codec_name')==cfg['codec'] and (ev.get('width'),ev.get('height'))==(width or v['width'],height or v['height']),'System bridge encoded pixel/codec/size mismatch')
     for k in ('color_range','color_space','color_primaries','color_transfer','field_order','sample_aspect_ratio'):

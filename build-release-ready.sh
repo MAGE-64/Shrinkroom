@@ -3,7 +3,7 @@ set -euo pipefail
 cd "${0:A:h}"
 mkdir -p work outputs-release-ready
 stage=$(mktemp -d "$PWD/work/build.XXXXXXXX")
-app="$stage/缩印室 0.7.9.app"
+app="$stage/缩印室 0.7.10.app"
 mkdir -p "$app/Contents/"{MacOS,Resources} "$stage/Archive.iconset"
 cp Sources/Info.plist "$app/Contents/"
 cp Sources/*.py "$app/Contents/Resources/"
@@ -25,8 +25,8 @@ done
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
-if [[ -e "outputs-release-ready/缩印室 0.7.9.app" ]]; then
-    mv "outputs-release-ready/缩印室 0.7.9.app" "$stage/previous.disabled"
+if [[ -e "outputs-release-ready/缩印室 0.7.10.app" ]]; then
+    mv "outputs-release-ready/缩印室 0.7.10.app" "$stage/previous.disabled"
 fi
 mv "$app" outputs-release-ready/
-echo "$PWD/outputs-release-ready/缩印室 0.7.9.app"
+echo "$PWD/outputs-release-ready/缩印室 0.7.10.app"

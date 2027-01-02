@@ -787,7 +787,7 @@ struct Main: View {
 @main struct ArchiveStudio: App {
   @StateObject var studio = Studio()
   var body: some Scene {
-    Window("缩印室 · Shrinkroom 0.7.9", id: "studio") {
+    Window("缩印室 · Shrinkroom 0.7.10", id: "studio") {
       Main(s: studio)
         .preferredColorScheme(studio.library.appearance == "dark" ? .dark : studio.library.appearance == "light" ? .light : nil)
         .onAppear {
@@ -795,7 +795,7 @@ struct Main: View {
           if !scoped && !demo && !pipeMode {studio.updates.checkIfDue()}
           if demo && CommandLine.arguments.contains("--compact-test") {
             DispatchQueue.main.async {
-              if let w=NSApp.windows.first(where:{$0.title.contains("0.7.9")}) {
+              if let w=NSApp.windows.first(where:{$0.title.contains("0.7.10")}) {
                 w.setContentSize(NSSize(width:1030,height:670));w.center()
               }
             }

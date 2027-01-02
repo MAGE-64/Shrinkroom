@@ -7,14 +7,26 @@ from sony_restore import boxes
 def guard(ok,detail):
     require(ok,'Sony HOLD · '+detail)
 
+def hevc_source(d):
+    return (d['streams'][0].get('codec_name'),d['streams'][0].get('codec_tag_string'))==('hevc','hvc1')
+
 def qualify(d,output=False):
+    guard(len(d.get('streams',[]))==3,'track count')
     v,a,r=d['streams']
+    native_hevc=not output and hevc_source(d)
     guard([s.get('codec_type') for s in (v,a,r)]==['video','audio','data'] and
           [s.get('id') for s in (v,a,r)]==['0x1','0x2','0x3'] and r.get('codec_tag_string')=='rtmd','track layout')
-    guard((v.get('codec_name'),v.get('codec_tag_string'))==(('hevc','hvc1') if output else ('h264','avc1'))
+    guard((v.get('codec_name'),v.get('codec_tag_string'))==(('hevc','hvc1') if output or native_hevc else ('h264','avc1'))
           and v.get('pix_fmt')=='yuv422p10le' and v.get('field_order')=='progressive'
           and v.get('color_transfer') not in ('smpte2084','arib-std-b67')
           and not any(s.get('side_data_list') for s in (v,a,r)) and not d.get('chapters'),'unsupported video')
+    if native_hevc:
+        # Narrow native HEVC qualification: 4K50p / 59.94p, full-range, Rext,
+        # exact three-track Sony structure. Other native HEVC profiles stay HOLD.
+        guard(v.get('profile')=='Rext' and v.get('color_range')=='pc' and
+              (v.get('width'),v.get('height'))==(3840,2160) and
+              (F(v.get('avg_frame_rate','0/1')),v.get('time_base')) in ((F(50),'1/50000'),(F(60000,1001),'1/60000')) and
+              v.get('sample_aspect_ratio')=='1:1','unqualified native HEVC profile')
     guard((a.get('codec_name'),a.get('codec_tag_string'),a.get('sample_rate'),a.get('channels'))==
           ('pcm_s16be','twos','48000',2) and a.get('time_base')=='1/48000','untested audio')
     guard(int(v.get('nb_frames',0))>0 and r.get('nb_frames')==v['nb_frames'] and
@@ -35,7 +47,7 @@ def payload(d,k):return single(d,k)[8:]
 def kinds(d,expected):
     guard([k.decode('ascii').rstrip() for k,*_ in boxes(d)]==expected.split(),'unqualified box layout '+expected)
 
-def structure(path,output=False):
+def structure(path,output=False,native_hevc=False):
     with path.open('rb') as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as d:
         top=[k for k,a,b,e in boxes(d) if k!=b'free']
         guard(top==[b'ftyp',b'uuid',b'mdat',b'moov',b'meta'],'top-level shape')
@@ -67,8 +79,8 @@ def structure(path,output=False):
             kinds(st,('stsd stts stss stsc stsz stco' if output else 'stsd stts ctts stsc stsz stco stss') if i==1 else 'stsd stts stsc stsz stco')
             desc=payload(st,b'stsd')
             guard(desc[:8]==bytes.fromhex('0000000000000001'),'sample descriptions')
-            kinds(desc[8:],[ '', 'hvc1' if output else 'avc1','twos','rtmd'][i])
-            if i==1:kinds(desc[94:],'hvcC fiel pasp btrt' if output else 'avcC')
+            kinds(desc[8:],[ '', 'hvc1' if output or native_hevc else 'avc1','twos','rtmd'][i])
+            if i==1:kinds(desc[94:],'hvcC fiel pasp btrt' if output else ('hvcC' if native_hevc else 'avcC'))
         return proof
 
 def pack(k,data):return struct.pack('>I4s',8+len(data),k)+data

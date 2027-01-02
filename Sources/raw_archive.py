@@ -4,7 +4,7 @@ RAW remains at original name or private backup until distinct post-verification 
 import ctypes,fcntl,hashlib,json,os,shutil,stat,time,unicodedata,uuid
 from pathlib import Path
 from contextlib import contextmanager
-from vault import local,regular,stamp,identity,write,syncdir,require,lib
+from vault import local,regular,stamp,identity,write,syncdir,require,lib,transaction_capability
 import sidecar
 POLICY='RAW_ARCHIVE_V1'
 RAW_STATES={'raw-prepared','raw-backup-intent','raw-install-intent','raw-sealed','raw-verified','raw-restore-intent','raw-restore-source-intent','raw-restored','raw-purge-intent','raw-retired'}
@@ -124,6 +124,7 @@ def act(api,v,key,op,confirmation):
                 verify_export(api,j);require(proof_binding(j)==binding,'HOLD · RAW evidence changed')
                 f=c.parent/'RAW-archive-preflight.json';require(absent(f),'HOLD · existing proof needs review');write(f,q);j['rawArchiveProof']={**q,'receipt':stamp(f)};return save(v,j,'ready')
             if op=='rawArchiveSeal':
+                transaction_capability(src.parent,'exclusive')
                 require(j['state'] in ('ready','raw-prepared'),'HOLD · RAW archive state conflict');check_ready_proof(j);verify_export(api,j)
                 require(absent(t),'HOLD · MOV target already exists, no overwrite')
                 if j['state']=='ready':
@@ -143,6 +144,7 @@ def act(api,v,key,op,confirmation):
                 return save(v,j,'raw-sealed')
             s,c,t,f,b,p,r=paths(j);st=j['rawArchive']['stage'];sid=j['parent'];fid=j['rawArchive']['folderID']
             if op=='rawArchiveRestore':
+                transaction_capability(src.parent,'exclusive')
                 require(j['state'] in ('raw-sealed','raw-verified') and match(t,st) and match(b,j['old']) and absent(s) and absent(r),'HOLD · RAW restore conflict')
                 save(v,j,'raw-restore-intent');move(t,r,sid,fid);save(v,j,'raw-restore-source-intent');move(b,s,fid,sid);require(match(s,j['old']) and match(r,st) and absent(t) and absent(b),'RAW restore verification failed');return save(v,j,'raw-restored')
             if op=='rawArchiveVerify':

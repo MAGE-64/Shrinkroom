@@ -1,3 +1,13 @@
+# 0.7.10
+- Qualified Sony XAVC native HEVC hvc1/Rext 4K 50p and 59.94p full-range 10-bit 4:2:2 with three video/PCM/RTMD tracks: strict confirmed hardware decoder and encoder, bounded reorder, exact packet timeline and metadata preservation, independent three exact-PTS seek samples, export only.
+- 已验 Sony XAVC 原生 HEVC（hvc1/Rext、4K50p/59.94p、全范围10-bit 4:2:2、视频/PCM/RTMD三轨）新增强制硬解硬编、精确重排序与时间轴、私有数据保护和三处精确PTS抽帧验收；仅独立导出。其他未验原生格式继续 HOLD。
+- Preserve/force HEVC accepted for qualified native Sony HEVC; forced AVC or chroma/depth downgrade rejected before encoding. Existing ordinary and Sony AVC policies and low-bitrate gate unchanged.
+- 合格 Sony 原生 HEVC 保持编码或强制 HEVC；强制 H.264、降位深色度提前拒绝。普通及原 Sony AVC 规则、低码率门不变。
+- One relative-path directory record with timestamped attempts, identities, sampled quality, lifecycle history and atomic verified updates. The record never permits automatic deletion; incompatible file transactions fail safely.
+- 每个实际压缩素材目录一份《缩印记录》，相对路径、时间与时区、身份、验收/状态及历史、原子更新。记录不授权自动清退，不支持安全事务的卷明确拦截。
+- Credit moved to lower-right of the software-update card. Apple Silicon macOS 15 minimum build target; macOS 15 end-to-end native validation remains pending.
+- 作者署名移至软件更新卡右下角；macOS 15最低构建目标，15实机端到端仍待验证。
+
 # 0.7.9
 - Apple Silicon macOS 15.0 minimum build target; actual 27.3 host tests passed, macOS 15 real-system qualification pending.
 - Apple Silicon macOS 15.0 最低构建目标；27.3 实机通过，macOS 15 完整实机验收待完成。

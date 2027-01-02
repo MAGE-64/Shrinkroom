@@ -68,9 +68,9 @@ def protection(p,d):
         if not sony_native.recognized(p,d):return 'HOLD · Sony XAVC / RTMD layout'
         try:
             sony_native.sony_guard.qualify(d)
-            sony_native.sony_guard.structure(p)
+            sony_native.sony_guard.structure(p,native_hevc=sony_native.sony_guard.hevc_source(d))
         except Exception as e:return 'HOLD · Sony '+str(e)[:160]
-        return ('Sony XAVC · 仅独立导出，H.264 10-bit 4:2:2 自动 HEVC / Export only, auto HEVC 10-bit 4:2:2' if requires_hevc(d['streams'][0].get('codec_name'),d['streams'][0].get('pix_fmt')) else 'Sony XAVC · 仅独立导出，须显式选择 HEVC / Export only, select HEVC')
+        return ('Sony XAVC · 仅独立导出，H.264 10-bit 4:2:2 自动 HEVC / Export only, auto HEVC 10-bit 4:2:2' if requires_hevc(d['streams'][0].get('codec_name'),d['streams'][0].get('pix_fmt')) else 'Sony XAVC 原生 HEVC · 仅独立导出，保持 HEVC 10-bit 4:2:2 / Native HEVC export only, preserve 10-bit 4:2:2')
     signals=' '.join([p.stem,*map(str,tags.values()),*(str(v) for t in d['streams'] for v in t.get('tags',{}).values())]).lower()
     if codecs.intersection({'djmd','dbgi','gpmd'}) or any(t in signals for t in ('dji','osmo','pocket','gopro','action cam')):
         return 'HOLD · 运动相机私有数据未验证 / Unverified camera metadata'
@@ -283,11 +283,11 @@ def verify(src,d,dst,osv,c,size,fps,pixel,orig_boxes):
             '时长不一致 / Duration mismatch')
     return dict(packets=x,camd=target[1:] if osv else [],output=describe(dst,result))
 
-def system_command(src,v,c,folder,dst,old,sony=False):
+def system_command(src,v,c,folder,dst,old,sony=False,strict_hevc=False):
     cfg=dict(source=str(src),dest=str(dst),stamp=old,mode=c['mode'],pixel=c['pixel'] or v['pix_fmt'],codec=c['codec'],
              profile=c.get('proresProfile') or ('4444' if '444' in (c['pixel'] or v['pix_fmt']) else 'standard'),
              value=int(c['quality']) if c['mode']=='Quality' else (1 if c['mode']=='Profile' else round(c['rate']*1e6)),
-             speed=bool(c.get('speed')),sony=sony,size=c.get('size',''),fps=c.get('fps',''))
+             speed=bool(c.get('speed')),sony=sony,strictHEVC=bool(strict_hevc),size=c.get('size',''),fps=c.get('fps',''))
     path=folder/'system-encode.json'
     with path.open('x') as f:json.dump(cfg,f)
     return [str(PYTHON),'-IB',str(TOOLS.parent/'system_encode.py'),str(path)]
@@ -369,6 +369,7 @@ def encode(base,q):
     if q.get('binding'):require(old[:4]==q['binding'],'HOLD · 源文件已变更，请重新添加 / Reimport changed source')
     d=info(src)
     summary=describe(src,d)
+    if q.get('_record'):q['_record'].bind(old,summary)
     osv=src.suffix.lower()=='.osv'
     if summary.get('rawKind'):raise ValueError('HOLD · RAW 仅限外部显影桥接 / RAW requires externally developed input')
     require(src.suffix.lower() in ('.osv','.mp4','.mov'),'仅分析，暂不支持此容器 / Inspect only')
@@ -381,6 +382,9 @@ def encode(base,q):
     require(not c['size'] or c.get('custom') is True,'只允许开启自定义后缩放 / Enable custom processing before resizing')
     v=maintracks(d)[0]
     policy=q.get('codecPolicy','preserve')
+    if sony and sony_native.sony_guard.hevc_source(d):
+        require(policy in ('preserve','hevc') and c.get('pixel') in (None,'','yuv422p10le'),
+          'Sony HOLD · 原生 HEVC 10-bit 4:2:2 不能强制 H.264 或降低位深色度 / Native HEVC requires HEVC and exact 10-bit 4:2:2')
     c,policy_receipt=effective_preset(v.get('codec_name'),v.get('pix_fmt'),policy,c,ordinary=not osv)
     if policy_receipt:
         send(stage='policy',codecPolicyNotice=MESSAGE,codecPolicyReceipt=policy_receipt)
@@ -475,18 +479,21 @@ def encode(base,q):
 
 def dispatch(base,q):
     op=q['op']
-    if op=='rawAuto':
-        import raw_auto
+    if op in ('rawAuto','rawBridge'):
+        import raw_auto,raw_bridge,directory_record
         from travel import VolumeGuard
         signal.signal(signal.SIGTERM,cancel)
-        with VolumeGuard(local(q['path']),q['output']) as guard:
-            return raw_auto.export(sys.modules[__name__],base,q,guard)
-    if op=='rawBridge':
-        import raw_bridge
-        from travel import VolumeGuard
-        signal.signal(signal.SIGTERM,cancel)
-        with VolumeGuard(local(q['path']),q['output']) as guard:
-            return raw_bridge.export(sys.modules[__name__],base,q,guard)
+        src=local(q['path'])
+        attempt=directory_record.Attempt(src,q.get('preset',{}),q.get('recordDiscoveries'),op)
+        try:
+            with VolumeGuard(src,q['output']) as guard:
+                product=(raw_auto.export if op=='rawAuto' else raw_bridge.export)(sys.modules[__name__],base,q,guard)
+            attempt.finish(product)
+            return product
+        except Exception as e:
+            try:attempt.fail(e)
+            except Exception as record_error:raise ValueError('Record persistence failed; media and product journal retained: '+str(record_error)) from e
+            raise
     if op=='technical':
         from technical import inspect
         signal.signal(signal.SIGTERM,cancel)
@@ -496,22 +503,59 @@ def dispatch(base,q):
         p=local(q['path'])
         regular(p)
         require(p.suffix.lower() not in ('.lrf','.xml'),'附属文件仅跟随视频 / Select primary media; sidecar is copy-only')
-        return describe(p,info(p))
-    if op=='list': return Vault(base).products()
+        result=describe(p,info(p))
+        import directory_record
+        try:directory_record.observe_inspection(p,result)
+        except Exception as err:result['recordWarning']='Record not updated; retained: '+str(err)
+        return result
+    if op=='recordSkipped':
+        import directory_record
+        return {'recorded':directory_record.observe_skip(q['path'],q['reason'],q['eventID'])}
+    if op=='list':
+        import directory_record
+        products=Vault(base).products()
+        for product in products:
+            try:directory_record.reconcile(product)
+            except Exception as err:product['warning']='Record reconciliation pending; product journal retained: '+str(err)
+        return products
     if op=='encode':
         from travel import VolumeGuard,ac_power
         signal.signal(signal.SIGTERM,cancel)
         if q.get('acOnly'):require(ac_power(),'HOLD · 请接电 / AC required')
-        with VolumeGuard(local(q['path']),q['output']) as guard:
-            q['_volume']=guard
-            return encode(base,q)
-    if op.startswith('rawArchive'):
-        import raw_archive
-        signal.signal(signal.SIGTERM,cancel)
-        return raw_archive.act(sys.modules[__name__],Vault(base),q['id'],op,q['confirmation'])
-    if op=='discard': return Vault(base).discard(q['id'],q['confirmation'])
-    if op in ('seal','restore','purge'):
-        return Vault(base).act(q['id'],op,q['confirmation'])
+        import directory_record
+        src=local(q['path']);attempt=directory_record.Attempt(src,q.get('preset',{}),q.get('recordDiscoveries'),'encode')
+        q['_record']=attempt
+        try:
+            with VolumeGuard(src,q['output']) as guard:
+                q['_volume']=guard
+                product=encode(base,q)
+            attempt.finish(product)
+            return product
+        except Exception as e:
+            try:attempt.fail(e)
+            except Exception as record_error:raise ValueError('Record persistence failed; media and product journal retained: '+str(record_error)) from e
+            raise
+    if op.startswith('rawArchive') or op in ('discard','seal','restore','purge'):
+        import directory_record,raw_archive
+        # The underlying Vault action retains its existing independent explicit
+        # confirmation and fail-closed media transaction. Record is not authority.
+        vault=Vault(base);product=json.loads(vault.path(q['id']).read_text())
+        require(product.get('id')==q['id'],'Journal mismatch')
+        # Confirmations are validated by Vault/raw_archive; do not write a record
+        # intent for a rejected or absent confirmation token.
+        require(q.get('confirmation')==op+':'+q['id'],'Explicit confirmation required')
+        directory_record.lifecycle(product,op,'intent')
+        try:
+            if op.startswith('rawArchive'):
+                signal.signal(signal.SIGTERM,cancel)
+                result=raw_archive.act(sys.modules[__name__],vault,q['id'],op,q['confirmation'])
+            elif op=='discard':result=vault.discard(q['id'],q['confirmation'])
+            else:result=vault.act(q['id'],op,q['confirmation'])
+        except Exception:
+            directory_record.lifecycle(product,op,'failed')
+            raise
+        directory_record.lifecycle(result,op,'completed')
+        return result
     raise ValueError('Invalid command')
 
 if __name__=='__main__':

@@ -1,3 +1,7 @@
+# 0.7.10 candidate — reused validated 0.7.9 runtime
+
+The arm64 app and helpers were rebuilt with macOS 15.0 deployment targets. FFmpeg, GPAC, OSV2MKV and CPython runtime are byte-identical to the verified 0.7.9 bundle. Actual previous runtime constraints and licensing remain unchanged. macOS 15 physical runtime remains unverified.
+
 # 0.7.9 compatibility build — actual macOS 15 runtime pending
 
 This release build uses explicit macOS 15.0 deployment targets for project Swift and minimum app version; the already rebuilt FFmpeg and GPAC use explicit 14.0 targets, compatible with the intended 15.0 floor. OSV2MKV/Python remain unchanged at 11.0 targets. macOS 15.0 is the planned minimum, not yet qualified on a physical machine running that OS. Actual M1 Pro macOS 27.3 tests and static Mach-O review do not replace testing on macOS 15. The build does not add software H.264/HEVC/ProRes/RAW/AAC decoder implementations or change prior rights constraints.

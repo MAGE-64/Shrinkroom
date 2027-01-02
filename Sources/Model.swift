@@ -95,10 +95,12 @@ struct Media: Codable {
   var protection: String?
   var rawKind: String?
   var sourceCodec: String?
+  var recordWarning: String?
   var videoCodec: String {
     if let sourceCodec, !sourceCodec.isEmpty { return sourceCodec }
     for line in details.components(separatedBy:"\n") { let fields=line.components(separatedBy:" · "); if fields.count > 2 && fields[1]=="video" { return fields[2].lowercased() } }; return ""
   }
+  var sonyNativeHEVC: Bool { videoCodec=="hevc" && pixel=="yuv422p10le" && (protection ?? "").hasPrefix("Sony XAVC 原生 HEVC") }
   var sidecarBytes: Int64 { (lrfBytes ?? 0) + (xmlBytes ?? 0) }
 }
 struct Job: Identifiable, Codable {
@@ -357,13 +359,13 @@ final class Studio: ObservableObject {
   var currentCodecPolicy: String { codecPolicy(currentQueueID) }
   func forcedCodec(_ m: Media?, _ id: String) -> String {
     guard let m else { return "" }
-    return SourceCodecPolicy.target(m.videoCodec,m.pixel,codecPolicy(id))
+    return SourceCodecPolicy.target(m.videoCodec,m.pixel,codecPolicy(id),sonyNative:m.sonyNativeHEVC)
   }
   func sourceCodecPreset(_ preset: Preset, _ m: Media?, queueID: String? = nil) -> Preset {
     let codec=forcedCodec(m,queueID ?? currentQueueID)
     guard !codec.isEmpty else { return preset }
     var p=preset
-    let preserve422 = m.map { SourceCodecPolicy.requiresHEVC($0.videoCodec,$0.pixel) } ?? false
+    let preserve422 = m.map { SourceCodecPolicy.requiresHEVC($0.videoCodec,$0.pixel) || $0.sonyNativeHEVC } ?? false
     let requestedPixel=p.pixel
     if p.codec != codec { p.codec=codec; p.mode="ABR"; p.pixel=""; p.proresProfile=nil; p.speed=false }
     if preserve422 { p.pixel=requestedPixel.isEmpty ? SourceCodecPolicy.requiredPixel : requestedPixel }
@@ -609,6 +611,7 @@ final class Studio: ObservableObject {
       if let i = library.jobs.firstIndex(where: { $0.id == j.id }) {
         if let r = result, let m: Media = decode(r) {
           library.jobs[i].media = m
+          if let warning=m.recordWarning { record(warning);alert=warning }
           library.jobs[i].preset = defaultPreset(j, m)
           library.jobs[i].status = "waiting"
           if let reason=m.protection,reason.hasPrefix("HOLD") {
@@ -666,10 +669,16 @@ final class Studio: ObservableObject {
     }
     if !library.jobs[i].osv { library.jobs[i].preset = sourceCodecPreset(library.jobs[i].preset,library.jobs[i].media,queueID:targetQueue) }
     let j = library.jobs[i]
-    if !j.osv, let m=j.media, let conflict=SourceCodecPolicy.conflict(m.videoCodec,m.pixel,codecPolicy(targetQueue),j.preset.pixel) {
+    if !j.osv, let m=j.media, let conflict=SourceCodecPolicy.conflict(m.videoCodec,m.pixel,codecPolicy(targetQueue),j.preset.pixel,sonyNative:m.sonyNativeHEVC) {
       let reason=conflict == "H264_CONFLICT" ? t("强制 H.264 与保留 10-bit 4:2:2 冲突，请选择保持或 H.265。","Forced H.264 conflicts with 10-bit 4:2:2. Select Preserve or H.265.") : t("输出必须保持 10-bit 4:2:2，不允许降低位深或色度。","Output must remain 10-bit 4:2:2; no bit-depth or chroma reduction.")
       library.jobs[i].status="failed";library.jobs[i].reason=reason;record("HOLD \(reason)");save()
-      DispatchQueue.main.async { self.pump() };return
+      if inScope(j.url) {
+        Bridge().call(["op":"recordSkipped","path":j.url.path,"reason":reason,"eventID":UUID().uuidString]) { [self] _, error in
+          if let error { record("Record skipped event pending: "+error); alert=error }
+          self.pump()
+        }
+      } else { DispatchQueue.main.async { self.pump() } }
+      return
     }
     guard inScope(j.url) && outputAllowed(outputFor(j)) else {
       paused = true
@@ -697,8 +706,13 @@ final class Studio: ObservableObject {
     record("START \(j.url.path) · \(j.preset.name)")
     let b = Bridge()
     worker = b
+    let recordDiscoveries: [Dict] = library.jobs.filter{$0.url.deletingLastPathComponent()==j.url.deletingLastPathComponent()}.map {
+      var row:Dict=["name":$0.url.lastPathComponent,"status":$0.status,"reason":$0.reason]
+      if let media=$0.media {row["media"]=object(media)}
+      return row
+    }
     b.call(
-      ["op": "encode", "binding":j.media?.binding ?? [], "path": j.url.path, "output": outputPath, "preset": object(j.preset), "codecPolicy": codecPolicy(targetQueue), "queueName": groups.first { $0.id == (j.queueID ?? "default") }?.name ?? "默认队列"],
+      ["op": "encode", "binding":j.media?.binding ?? [], "path": j.url.path, "output": outputPath, "preset": object(j.preset), "codecPolicy": codecPolicy(targetQueue), "recordDiscoveries":recordDiscoveries, "queueName": groups.first { $0.id == (j.queueID ?? "default") }?.name ?? "默认队列"],
       progress: { [self] p in
         guard let n = library.jobs.firstIndex(where: { $0.id == j.id }) else { return }
         stage = p["stage"] as? String ?? stage

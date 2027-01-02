@@ -444,7 +444,6 @@ struct UpdatePanel:View {
         Spacer()
         Button(t("检查更新","Check now")){model.check()}.disabled(model.checking || model.downloading)
       }
-      Text("Created by MAGE64").font(.system(size:11)).foregroundStyle(.secondary)
       HStack {
         Toggle(t("包括预发布版（仅私库）","Include prereleases (private only)"),isOn:Binding(get:{model.includePreview},set:{model.setPreview($0)})).font(.system(size:11)).disabled(!model.privateAccess || model.checking || model.downloading)
         Spacer()
@@ -463,6 +462,7 @@ struct UpdatePanel:View {
         if release.asset==nil {Text(t("没有符合版本及SHA-256要求的安装包","No installer meets version and SHA-256 requirements")).font(.system(size:11)).foregroundStyle(.secondary)}
       }
       if !(english ? model.noticeEN:model.noticeZH).isEmpty {Text(english ? model.noticeEN:model.noticeZH).font(.system(size:11)).foregroundStyle(.secondary)}
+      HStack { Spacer(); Text("Created by MAGE64").font(.system(size:11)).foregroundStyle(.secondary) }
     }
   }
 }

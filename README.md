@@ -7,9 +7,9 @@
 >
 > 仅支持 Apple Silicon 芯片的 Mac；最低构建目标 macOS 15.0，目前 M1 Pro/macOS 27.3 实测，macOS 15 全链路实机验收仍待完成；当前完全不支持 Windows，也不提供 Windows 版本或替代安装方法。Intel Mac 与更早 macOS 不受此构建支持。
 
-A local-first Apple silicon macOS video archiving workspace, designed for field editing and preserving the information needed for later post-production.
+Shrinkroom is a local Mac media compression and long-term archiving tool for photographers and video creators. It produces candidates from qualified sources while protecting image specifications, timelines, audio and key metadata, with verification, reversible replacement on supported volumes and separately confirmed retirement of originals.
 
-一款面向多设备旅拍素材的本地影像归档工具。
+缩印室是一款面向摄影师和视频创作者的 Mac 本地素材压缩与长期归档工具。针对合格素材，在保护画质规格、时间轴、音轨和关键元数据的前提下生成归档候选，帮助长期归档与后期剪辑，提供验收、受支持卷上的可恢复替换及用户确认清退流程。
 
 > 官方源码仓库  
 > Official source repository: https://github.com/MAGE-64/Shrinkroom
@@ -18,21 +18,35 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 >
 > 1.0 之前的开发正式版本；安装器及对应第三方源码通过 GitHub Releases 下载。
 
-> **Compatibility clarification:** The previous 0.7.8 DMG requires macOS 27.3 because its bundled FFmpeg and GPAC executables/libraries target 27.3. Its tagged installer is unchanged. The new 0.7.9 uses the build target explained below.
+> **Compatibility clarification:** The previous 0.7.8 DMG requires macOS 27.3 because its bundled FFmpeg and GPAC executables/libraries target 27.3. Its tagged installer is unchanged. 0.7.9 and 0.7.10 use the build target explained below.
 >
-> **兼容说明：** 历史已发行 0.7.8 安装包内置 FFmpeg 与 GPAC 组件最低为 macOS 27.3；该历史安装包未改。新版 0.7.9 构建目标见下文。
+> **兼容说明：** 历史已发行 0.7.8 安装包内置 FFmpeg 与 GPAC 组件最低为 macOS 27.3；该历史安装包未改。0.7.9 与 0.7.10 构建目标见下文。
 
-## 0.7.9 Mac 转码规则 / Mac transcode rules
+## 0.7.10 features / 0.7.10 本版功能
 
-![缩印室 0.7.9 Mac 转码规则](https://raw.githubusercontent.com/MAGE-64/Shrinkroom/212a78c6ab5b79088bbeadfe093e300950c07e43/docs/transcode-rules-zh.png)
+Qualified Sony native HEVC export uses required, confirmed VideoToolbox hardware decode and encode (no fallback). Narrow qualification: hvc1/Rext, 3840×2160 50p or 59.94p, full-range 10-bit 4:2:2, video + 48 kHz stereo PCM16be + RTMD, exact qualified Sony atom layout. Preserve or HEVC; forced H.264 and chroma/bit-depth reduction are rejected. Original video timeline, private UUID/RTMD, PCM and accompanying XML copy checks remain protected. Three exact-PTS seek samples enforce the independent sampled quality gate. Export only; other unqualified Sony structures stay HOLD.
 
-缩印室 0.7.9 Mac 转码及归档规则。
+合格 Sony 原生 HEVC 新增强制并实测 VideoToolbox 硬解硬编，不回退。当前狭义资格：hvc1/Rext、3840×2160 50p 或 59.94p、全范围 10-bit 4:2:2、视频＋48 kHz 双声道 PCM16be＋RTMD、原有严格 Sony box 结构。保持 HEVC，拒绝强制 H.264 或降低位深色度；原视频时间轴、私有 UUID/RTMD、PCM 及 XML 伴随文件检查保留，三处精确PTS抽帧画质门、仅独立导出。其他未验 Sony 结构继续 HOLD。
 
-Shrinkroom 0.7.9 Mac conversion and archival rules.
+Four real native Sony samples (two 50p and two 59.94p) passed full technical checks, three sampled frames and isolated two-way Resolve relink. These samples had no real XML companion; byte-exact companion copy was tested with a synthetic XML fixture. Ordinary H.264/HEVC and real Sony X-OCN export passed the present regression. The OSV/LRF pairing regression passed, and the prior qualified OSV runtime and adapters are unchanged; a complete real OSV recompression was not repeated in 0.7.10.
+
+四条真实原生 Sony 样本（50p 两条、59.94p 两条）通过技术、三帧和隔离 Resolve 双向重连验收。这四条未附真实 XML；以合成 XML 验证逐字节伴随复制。本版通过普通 H.264/HEVC 和真实 Sony X-OCN 导出回归；OSV/LRF 配对回归通过，既有已验 OSV 运行时与适配器不变，但 0.7.10 未重复真实完整 OSV 压缩。
+
+Each processed source directory receives one 缩印记录.json: relative source/output names, identities, real timestamps with timezone, discovered/untreated, skipped/failed, verified candidate, replacement/restore/retirement attempt history. External changes require review; records never authorize media deletion. exFAT supports verified record updates and compatible exports but cannot perform unsupported hardlink/atomic-swap media transactions; the app stops safely before moving originals.
+
+每个实际压缩素材目录自动维护一份《缩印记录.json》：相对源/输出路径、身份、实际时间和时区、已发现未处理、跳过/失败、验收候选、替换恢复清退历史。外部变更待核；记录绝不作为自动删原片授权。exFAT可以进行已验证的记录更新及兼容的独立导出，但不支持硬链接/原子交换的媒体事务会在移动原片前安全拦截。
+
+## 0.7.10 Mac 转码规则 / Mac transcode rules
+
+![缩印室 0.7.10 Mac 转码规则](docs/transcode-rules-zh.png)
+
+缩印室 0.7.10 Mac 转码及归档规则。
+
+Shrinkroom 0.7.10 Mac conversion and archival rules.
 
 Created by MAGE64
 
-## 0.7.9 compatibility and release status / 0.7.9 兼容说明
+## 0.7.10 compatibility and release status / 0.7.10 兼容说明
 
 The minimum build target is Apple Silicon macOS 15.0. All 83 arm64 Mach-O entries in the installer have deployment targets no higher than 15.0 (five project components at 15.0, four rebuilt FFmpeg/GPAC components at 14.0, and 74 unchanged Python/OSV components at 11.0). Actual hardware, UI and lightweight media regressions were performed on M1 Pro macOS 27.3. Complete end-to-end execution on a real macOS 15 machine remains unverified. Users testing that OS may report their experience; not every macOS 15 configuration is claimed as qualified.
 

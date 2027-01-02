@@ -1,5 +1,5 @@
 """Durable per-product journals. Never move the source into an empty path."""
-import ctypes, fcntl, hashlib, json, os, re, shutil, stat, uuid
+import ctypes, fcntl, hashlib, json, os, re, shutil, stat, uuid, tempfile
 from pathlib import Path
 from contextlib import contextmanager
 
@@ -62,6 +62,28 @@ def rename_exclusive(a,b):
     if lib.renamex_np(os.fsencode(a),os.fsencode(b),4):
         raise OSError(ctypes.get_errno(),'Exclusive move failed')
     syncdir(a.parent);syncdir(b.parent)
+
+def transaction_capability(parent,operation):
+    """Only assistant-created tiny files on the actual selected volume.
+    No unsupported filesystem fallback or media movement."""
+    parent=local(parent)
+    folder=Path(tempfile.mkdtemp(prefix='.Shrinkroom-FS-Probe-',dir=parent))
+    a,b=folder/'a',folder/'b'
+    try:
+        a.write_bytes(b'a')
+        if operation=='swap':
+            b.write_bytes(b'b');exchange(a,b)
+            require(a.read_bytes()==b'b' and b.read_bytes()==b'a','Atomic swap probe failed')
+        elif operation=='exclusive':
+            rename_exclusive(a,b);require(not a.exists() and b.read_bytes()==b'a','Exclusive rename probe failed')
+        else:raise ValueError('Unknown filesystem probe')
+    except (OSError,ValueError) as exc:
+        raise ValueError('HOLD · 当前磁盘不支持安全原子文件事务；原片未移动 / Volume lacks required safe atomic media transaction; source retained') from exc
+    finally:
+        for p in (a,b):
+            if p.exists():p.unlink()
+        folder.rmdir();syncdir(parent)
+
 
 def copy_candidate(src,dst):
     if lib.clonefile(os.fsencode(src),os.fsencode(dst),1):
@@ -204,6 +226,7 @@ class Vault:
             paths=[Path(r['path']) for r in rows]
             require(len(set(paths))==len(paths) and all(p.parent==c.parent and p!=a for p in paths),'Companion path mismatch')
             for r,p in zip(rows,paths):require(regular(local(p))==r['stamp'][:4],'Candidate family changed')
+            transaction_capability(c.parent,'exclusive')
             folder=c.parent/('.Shrinkroom-Rejected-'+key)
             folder.mkdir(mode=0o700)
             syncdir(c.parent)
@@ -234,6 +257,7 @@ class Vault:
             if action!='restore':
                 require(not (j['verified'].get('sonyPrivate') or j['verified'].get('exportOnly')),'Export-only proof')
                 require(stamp(local(c))==j['new'],'Candidate changed or missing')
+            if action in ('seal','restore'):transaction_capability(a.parent,'swap')
             if action=='seal':
                 require(j['state'] in ('ready','restored') and j['compatible'] and a.suffix==c.suffix,
                         '容器、扩展名或状态不兼容 / Incompatible container, extension or state')
