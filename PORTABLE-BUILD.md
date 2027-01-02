@@ -1,6 +1,6 @@
 # Shrinkroom 0.7.6 portable arm64 build
 
-Runtime requirements: supported Apple Silicon macOS 27.0+; no Homebrew, no Python installation, no GPAC installation, no OSV installation. DaVinci Resolve is separately installed and licensed by the user and only needed for supported RAW formats. Codex/DeepSeek Harness are optional MCP caller clients; ordinary GUI/CLI is independent. Generic MCP configuration is generated without an installed client. No live private GitHub credential or remote release is needed for local use. Do not use this evidence as a patent clearance or notarization claim.
+Runtime requirements for the released 0.7.8 bundle: supported Apple Silicon macOS 27.3+ (FFmpeg and GPAC runtime dependency minimum); no Homebrew, no Python installation, no GPAC installation, no OSV installation. DaVinci Resolve is separately installed and licensed by the user and only needed for supported RAW formats. Codex/DeepSeek Harness are optional MCP caller clients; ordinary GUI/CLI is independent. Generic MCP configuration is generated without an installed client. No live private GitHub credential or remote release is needed for local use. Do not use this evidence as a patent clearance or notarization claim.
 
 ## Exact components and build provenance
 

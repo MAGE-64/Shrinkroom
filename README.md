@@ -3,9 +3,9 @@
 > **Shrinkroom for Mac**  
 > **缩印室 Mac 版**
 >
-> Apple Silicon macOS 27.0+ only (arm64). Windows is not supported; there is no Windows version or workaround. Intel Mac and older macOS are not supported by this build.
+> Apple Silicon macOS 27.3+ only (arm64). Windows is not supported; there is no Windows version or workaround. Intel Mac and older macOS are not supported by this build.
 >
-> 仅支持 Apple Silicon 芯片的 Mac（macOS 27.0 或更高版本）；当前完全不支持 Windows，也不提供 Windows 版本或替代安装方法。Intel Mac 与更早 macOS 不受此构建支持。
+> 仅支持 Apple Silicon 芯片的 Mac（macOS 27.3 或更高版本）；当前完全不支持 Windows，也不提供 Windows 版本或替代安装方法。Intel Mac 与更早 macOS 不受此构建支持。
 
 A local-first Apple silicon macOS video archiving workspace, designed for field editing and preserving the information needed for later post-production.
 
@@ -17,6 +17,10 @@ A local-first Apple silicon macOS video archiving workspace, designed for field 
 > Pre-1.0 stable release; installer and corresponding third-party source are available through GitHub Releases.
 >
 > 1.0 之前的开发正式版本；安装器及对应第三方源码通过 GitHub Releases 下载。
+
+> **Compatibility clarification:** The currently released 0.7.8 DMG requires macOS 27.3 because its bundled FFmpeg and GPAC executables/libraries target 27.3. Lower macOS versions are not yet qualified. The tagged installer is unchanged.
+>
+> **兼容说明：** 当前已发行 0.7.8 安装包内置 FFmpeg 与 GPAC 组件的最低系统版本为 macOS 27.3，旧系统尚未实测通过。目前未更换原发行安装包。
 
 ## 0.7.8 Mac 转码规则 / Mac transcode rules
 
@@ -48,16 +52,16 @@ Created by MAGE64
 
 | Platform<br>平台 | Status<br>状态 |
 |---|---|
-| Apple Silicon Mac (arm64), macOS 27.0+ | Supported build<br>本版支持；已在 M1 Pro 实测 |
+| Apple Silicon Mac (arm64), macOS 27.3+ | Supported build; tested on M1 Pro macOS 27.3<br>本版已在 M1 Pro / macOS 27.3 实测 |
 | Intel Mac (x86_64) | Not supported<br>不支持 |
-| macOS below 27.0 | Not supported by this build<br>本版不支持 |
+| macOS below 27.3 | Not qualified for this release<br>本版不支持 |
 | Windows (all architectures) | **Not supported**<br>**完全不支持** |
 | Linux, Android, iOS | Not supported<br>不支持 |
 
 ## Build and compatibility
-0.7.8 build target: Apple Silicon (arm64) macOS 27.0+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The unchanged 0.7.5 media pipeline was verified on the developer's M1 Pro; 0.7.6 retests the public updater. The app was previously verified with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
+0.7.8 verified minimum runtime: Apple Silicon (arm64) macOS 27.3+. See PORTABLE-BUILD.md for exact dependency versions, provenance and build steps; the runtime tree is included in the DMG. Copy the runtime subdirectories from its Resources into runtime/ and run `zsh ./build-release-ready.sh` using Apple's Xcode command-line tools and the supported SDK. Included tests use synthetic fixtures only. The unchanged 0.7.5 media pipeline was verified on the developer's M1 Pro; 0.7.6 retests the public updater. The app was previously verified with a renamed/moved bundle and an isolated HOME/PATH, 82 Mach-O dependencies confined to bundle/system, real qualified Sony and OSV samples, and an actual update settings panel. Other OS/hardware combinations are not claimed.
 
-0.7.8 构建目标为 Apple Silicon Mac（arm64）macOS 27.0 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。未改变的 0.7.5 媒体链路已在 M1 Pro 实测；0.7.6 直接重测公开更新。此前已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
+0.7.8 实际最低运行版本为 Apple Silicon Mac（arm64）macOS 27.3 及更高版本。`PORTABLE-BUILD.md` 记录依赖、来源及构建方式；运行时内置在 DMG 中，可从应用 Resources 复制相应目录至 runtime/。未改变的 0.7.5 媒体链路已在 M1 Pro 实测；0.7.6 直接重测公开更新。此前已实测移位应用、隔离 HOME 和 PATH、82 个 Mach-O 依赖闭包、合格 Sony 与 OSV 样片及更新设置面板。不宣称其他系统或硬件已支持。
 
 ## Privacy and safety
 Local processing. No source material or media logs are sent to GitHub by the update checker. Internet access is used only for explicitly enabled/manually requested update checks and user-requested downloads. Originals are not silently replaced or deleted; generated output deletion is scoped; separate undo/retirement and verification rules apply.

@@ -3,17 +3,17 @@
 > **Shrinkroom for Mac**  
 > **缩印室 Mac 版**
 >
-> Apple Silicon macOS 27.0+ only (arm64). Windows is not supported; there is no Windows version or workaround. Intel Mac and older macOS are not supported by this build.
+> Apple Silicon macOS 27.3+ only (arm64). Windows is not supported; there is no Windows version or workaround. Intel Mac and older macOS are not supported by this build.
 >
-> 仅支持 Apple Silicon 芯片的 Mac（macOS 27.0 或更高版本）；当前完全不支持 Windows，也不提供 Windows 版本或替代安装方法。Intel Mac 与更早 macOS 不受此构建支持。
+> 仅支持 Apple Silicon 芯片的 Mac（macOS 27.3 或更高版本）；当前完全不支持 Windows，也不提供 Windows 版本或替代安装方法。Intel Mac 与更早 macOS 不受此构建支持。
 
 ## Platform compatibility / 平台兼容
 
 | Platform<br>平台 | Status<br>状态 |
 |---|---|
-| Apple Silicon Mac (arm64), macOS 27.0+ | Supported build<br>本版支持；已在 M1 Pro 实测 |
+| Apple Silicon Mac (arm64), macOS 27.3+ | Supported build; tested on M1 Pro macOS 27.3<br>本版已在 M1 Pro / macOS 27.3 实测 |
 | Intel Mac (x86_64) | Not supported<br>不支持 |
-| macOS below 27.0 | Not supported by this build<br>本版不支持 |
+| macOS below 27.3 | Not qualified for this release<br>本版不支持 |
 | Windows (all architectures) | **Not supported**<br>**完全不支持** |
 | Linux, Android, iOS | Not supported<br>不支持 |
 

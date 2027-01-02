@@ -12,8 +12,8 @@
     },
     {
       "path": "INSTALL.md",
-      "bytes": 6968,
-      "sha256": "1756cabdbfe6019982f50d8929b68fe909a44d3a3f86c6c834a0d7521ae9326d"
+      "bytes": 7004,
+      "sha256": "dc5ae1d50d2de7c436f81cf1bd21e7011eb81d6a0f7a884f5f5d7303ada59f78"
     },
     {
       "path": "LICENSE",
@@ -27,13 +27,13 @@
     },
     {
       "path": "PORTABLE-BUILD.md",
-      "bytes": 7657,
-      "sha256": "8c66967164e986c0c8ace0abe9399fe1d05993b76db25030ce9690bd3a48b5c2"
+      "bytes": 7732,
+      "sha256": "5f8fc41e7a338d993089e328dc3599e540507855fc727ac4179035a30079aed6"
     },
     {
       "path": "README.md",
-      "bytes": 17702,
-      "sha256": "090a9f71ab777b47c21ba4b268e30afcdb2a8dd351e3c9e1207422e7eee2020c"
+      "bytes": 18190,
+      "sha256": "fbf7c078a26c3922a370f7572b6ac5b0dabe883aa56882365c147be67c5bd1ed"
     },
     {
       "path": "Sources/App.swift",
